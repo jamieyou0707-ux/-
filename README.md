@@ -23,3 +23,6 @@ python3 -m http.server 8000
 ```
 
 폰에서 쓰려면 GitHub Pages 같은 정적 호스팅에 올리면 됩니다 (카메라·오프라인 기능은 https 에서 동작).
+
+## iPad 앱
+iPad 전용 네이티브 앱(SwiftUI + PencilKit)은 [`ipad/`](ipad/README.md) 폴더에 있습니다.
