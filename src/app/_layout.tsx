@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { solidHeader } from '../components/header';
 import { colors } from '../components/ui';
 import { AuthProvider, useAuth } from '../lib/auth';
 
@@ -40,7 +41,7 @@ function RootNavigator() {
       {/* 약관은 로그인 전후 모두 볼 수 있어요 */}
       <Stack.Screen
         name="legal/[doc]"
-        options={{ headerShown: true, headerBackTitle: '뒤로', headerTitleStyle: { fontWeight: '700' } }}
+        options={{ ...solidHeader, headerShown: true, headerBackTitle: '뒤로', headerTitleStyle: { fontWeight: '700' } }}
       />
     </Stack>
   );
