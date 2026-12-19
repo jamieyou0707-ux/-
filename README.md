@@ -6,6 +6,22 @@ Expo(React Native, TypeScript)와 Supabase(로그인·DB·사진 저장)로 만�
 - 기획 문서: https://claude.ai/artifact/SbTmxJyfksbCwDmeDAjuY3
 - 지금 단계: **1단계 개발 시작** (빈 앱 + Supabase 연결 확인 화면)
 
+## 아이패드만으로 작업하기 (PC 없이)
+
+코드는 Claude가 고치고, GitHub이 자동으로 앱을 Expo 서버에 올립니다. 아이패드에서는 QR 코드만 찍어 확인하면 됩니다.
+처음 한 번만 아래를 아이패드 사파리에서 해 주세요.
+
+1. **Expo 토큰 만들기**: https://expo.dev 로그인 → 오른쪽 위 프로필 → **Account settings → Access tokens → Create token** → 이름 아무거나 → 나온 토큰 복사
+2. **GitHub에 토큰 넣기**: 이 저장소 → **Settings → Secrets and variables → Actions → Secrets 탭 → New repository secret**
+   - Name: `EXPO_TOKEN`, Secret: 복사한 토큰
+3. **Supabase 값 넣기**: 같은 화면의 **Variables 탭 → New repository variable** 로 두 개
+   - `EXPO_PUBLIC_SUPABASE_URL` = Project URL
+   - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = Publishable key
+4. 아이패드에 **Expo Go** 앱을 설치하고 같은 Expo 계정으로 로그인
+5. PR에 달린 **QR 코드 댓글**을 아이패드 카메라로 찍으면 Expo Go에서 앱이 열립니다.
+
+(나중에 Expo Go에 들어 있지 않은 기능이 필요해지면, 그때는 Apple 개발자 계정으로 클라우드 빌드를 해서 TestFlight로 설치합니다.)
+
 ## 처음 한 번만 준비하기 (Windows)
 
 1. **Node.js 설치**: https://nodejs.org 에서 "LTS" 버전을 받아 설치합니다.

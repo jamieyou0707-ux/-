@@ -1,0 +1,64 @@
+# 아이패드 미리보기: 코드가 바뀌면 Expo 서버에 앱을 올리고,
+# PR에 QR 코드를 댓글로 남깁니다. 아이패드 카메라로 찍으면 Expo Go에서 열립니다.
+# 필요한 설정(저장소 Settings > Secrets and variables > Actions):
+#   Secret   EXPO_TOKEN                          (expo.dev > Account settings > Access tokens)
+#   Variable EXPO_PUBLIC_SUPABASE_URL            (Supabase Project URL)
+#   Variable EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY (Supabase Publishable key)
+name: iPad preview
+
+on:
+  pull_request:
+  push:
+    branches: [claude/project-thread-mbq0ja]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ipad-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: EXPO_TOKEN 확인
+        run: |
+          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
+            echo "::error::저장소 Secret에 EXPO_TOKEN이 없어요. README의 '아이패드만으로 작업하기'를 보세요."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      - name: Expo 프로젝트 연결
+        run: |
+          eas init --force --non-interactive
+          eas update:configure --platform ios --non-interactive
+
+      - name: PR 미리보기 올리기 (QR 댓글)
+        if: github.event_name == 'pull_request'
+        uses: expo/expo-github-action/preview@v8
+        with:
+          command: eas update --auto --platform ios --non-interactive
+
+      - name: 기본 브랜치 업데이트 올리기
+        if: github.event_name != 'pull_request'
+        run: eas update --auto --platform ios --non-interactive

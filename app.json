@@ -32,6 +32,9 @@
     "scheme": "odapnote",
     "experiments": {
       "typedRoutes": true
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
     }
   }
 }
