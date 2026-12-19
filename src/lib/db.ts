@@ -220,6 +220,44 @@ export async function searchNotes(q: SearchQuery): Promise<DueNote[]> {
   return (rows as unknown as DueNote[]).map((n) => sortImages(n) as DueNote);
 }
 
+// ── 통계 ─────────────────────────────────────────
+
+export type StatNote = { id: string; subject_id: string; unit_id: string | null; reasons: string[]; mastered: boolean; created_at: string; next_review_at: string | null };
+export type StatReview = { note_id: string; result: ReviewResult; reviewed_at: string };
+
+/** 통계용: 내 오답 전체(가벼운 칸만)와 최근 90일 복습 기록, 단원 이름 */
+export async function loadStatsData() {
+  const PAGE = 1000;
+  const notes: StatNote[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const rows = check(
+      await supabase
+        .from('notes')
+        .select('id, subject_id, unit_id, reasons, mastered, created_at, next_review_at')
+        .order('created_at')
+        .range(from, from + PAGE - 1),
+    ) as StatNote[];
+    notes.push(...rows);
+    if (rows.length < PAGE) break;
+  }
+  const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
+  const reviews: StatReview[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const rows = check(
+      await supabase
+        .from('reviews')
+        .select('note_id, result, reviewed_at')
+        .gte('reviewed_at', since)
+        .order('reviewed_at')
+        .range(from, from + PAGE - 1),
+    ) as StatReview[];
+    reviews.push(...rows);
+    if (rows.length < PAGE) break;
+  }
+  const units = check(await supabase.from('units').select('id, subject_id, name, sort_order')) as Unit[];
+  return { notes, reviews, units };
+}
+
 // ── 복습 ─────────────────────────────────────────
 
 export type DueNote = Note & { subjects: { name: string; color: string } | null };

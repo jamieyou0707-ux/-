@@ -39,6 +39,11 @@ export default function HomeScreen() {
           ),
           headerRight: () => (
             <View style={{ flexDirection: 'row' }}>
+              <Link href="/stats" asChild>
+                <Pressable hitSlop={8} accessibilityLabel="통계">
+                  <Text style={styles.headerLink}>📊 통계</Text>
+                </Pressable>
+              </Link>
               <Link href="/search" asChild>
                 <Pressable hitSlop={8} accessibilityLabel="오답 찾기">
                   <Text style={styles.headerLink}>🔍 찾기</Text>
