@@ -35,6 +35,15 @@
     },
     "runtimeVersion": {
       "policy": "sdkVersion"
+    },
+    "owner": "youjaemins-team",
+    "extra": {
+      "eas": {
+        "projectId": "9e57f7c2-e25e-4153-ba60-5bd1ea0227c3"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/9e57f7c2-e25e-4153-ba60-5bd1ea0227c3"
     }
   }
 }
