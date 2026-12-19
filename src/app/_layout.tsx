@@ -1,13 +1,39 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { ActivityIndicator, View } from 'react-native';
+
+import { colors } from '../components/ui';
+import { AuthProvider, useAuth } from '../lib/auth';
 
 export default function RootLayout() {
   return (
-    <>
-      <Stack screenOptions={{ headerTitleStyle: { fontWeight: '700' } }}>
-        <Stack.Screen name="index" options={{ title: '오답노트' }} />
-      </Stack>
+    <AuthProvider>
+      <RootNavigator />
       <StatusBar style="dark" />
-    </>
+    </AuthProvider>
+  );
+}
+
+function RootNavigator() {
+  const { session, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  // 로그인하면 (app) 화면들, 로그아웃 상태면 (auth) 화면들만 열립니다.
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={!!session}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!session}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+    </Stack>
   );
 }
