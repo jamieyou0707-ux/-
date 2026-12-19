@@ -42,3 +42,4 @@ yarn-error.*
 
 # local env file (Supabase 키)
 .env
+supabase/.temp/
