@@ -23,7 +23,7 @@ export async function saveNote(opts: {
   userId: string;
   noteId?: string;
   fields: NoteFields;
-  images: Record<Exclude<ImageKind, 'handwriting'>, DraftImage[]>;
+  images: Record<ImageKind, DraftImage[]>;
   removed: NoteImage[];
   onProgress?: (text: string) => void;
 }): Promise<string> {
@@ -33,12 +33,13 @@ export async function saveNote(opts: {
   if (noteId) await updateNote(noteId, fields);
   else noteId = await createNote(fields);
 
-  const total = images.problem.filter((i) => i.type === 'new').length + images.solution.filter((i) => i.type === 'new').length;
+  const kinds = ['problem', 'solution', 'handwriting'] as const;
+  const total = kinds.reduce((n, k) => n + images[k].filter((i) => i.type === 'new').length, 0);
   let done = 0;
   const newRows: { kind: ImageKind; storage_path: string; sort_order: number }[] = [];
   const orderRows: { id: string; sort_order: number }[] = [];
 
-  for (const kind of ['problem', 'solution'] as const) {
+  for (const kind of kinds) {
     for (const [index, item] of images[kind].entries()) {
       if (item.type === 'new') {
         onProgress?.(`사진 올리는 중… (${done + 1}/${total})`);

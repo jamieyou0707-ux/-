@@ -30,7 +30,7 @@ export default function NewNoteScreen() {
       reasons: [],
       reason_other: '',
     },
-    images: { problem: [], solution: [] },
+    images: { problem: [], solution: [], handwriting: [] },
     removed: [],
   }));
   const [saving, setSaving] = useState(false);

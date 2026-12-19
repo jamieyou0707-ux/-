@@ -33,7 +33,10 @@ export default function NoteDetailScreen() {
   }
   const { note, subject, unit, urls } = data;
   const problemImages = note.note_images.filter((i) => i.kind === 'problem');
-  const solutionImages = note.note_images.filter((i) => i.kind !== 'problem');
+  const solutionImages = [
+    ...note.note_images.filter((i) => i.kind === 'handwriting'),
+    ...note.note_images.filter((i) => i.kind === 'solution'),
+  ];
 
   async function toggleMastered() {
     setBusy(true);

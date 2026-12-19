@@ -5,12 +5,13 @@ import { addUnit, dbErrorMessage, listUnits, OTHER_REASON, REASONS, type NoteFie
 import { pickImages } from '../lib/images';
 import type { DraftImage } from '../lib/notes';
 import { Chip } from './Chip';
+import { HandwritingPad } from './HandwritingPad';
 import { ImageDraftList } from './ImageDraftList';
 import { Button, colors, Message } from './ui';
 
 export type NoteFormValue = {
   fields: NoteFields;
-  images: { problem: DraftImage[]; solution: DraftImage[] };
+  images: { problem: DraftImage[]; solution: DraftImage[]; handwriting: DraftImage[] };
   removed: NoteImage[];
 };
 
@@ -41,10 +42,11 @@ export function NoteForm({
   const [newUnit, setNewUnit] = useState('');
   const [addingUnit, setAddingUnit] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [drawing, setDrawing] = useState(false);
 
   const set = <K extends keyof NoteFields>(key: K, value: NoteFields[K]) => setFields((f) => ({ ...f, [key]: value }));
 
-  function changeImages(kind: 'problem' | 'solution', next: DraftImage[]) {
+  function changeImages(kind: 'problem' | 'solution' | 'handwriting', next: DraftImage[]) {
     // 빠진 기존 사진은 저장할 때 지우도록 모아 둡니다.
     const gone = images[kind].filter((i) => i.type === 'existing' && !next.some((n) => n.key === i.key));
     setRemoved((r) => [...r, ...gone.flatMap((g) => (g.type === 'existing' ? [g.image] : []))]);
@@ -91,7 +93,7 @@ export function NoteForm({
 
   function submit() {
     setLocalError(null);
-    if (images.problem.length === 0 && !fields.title.trim() && !fields.solution_text.trim()) {
+    if (images.problem.length === 0 && images.handwriting.length === 0 && !fields.title.trim() && !fields.solution_text.trim()) {
       setLocalError('문제 사진이나 제목, 풀이 중 하나는 넣어 주세요.');
       return;
     }
@@ -206,6 +208,14 @@ export function NoteForm({
             multiline
             textAlignVertical="top"
           />
+          <Text style={styles.sub}>손글씨 풀이 (애플펜슬)</Text>
+          <ImageDraftList
+            items={images.handwriting}
+            onChange={(next) => changeImages('handwriting', next)}
+            onAdd={() => setDrawing(true)}
+            addLabels={['✏️ 손글씨로 쓰기']}
+            busy={saving}
+          />
           <Text style={styles.sub}>풀이·해설 사진</Text>
           <ImageDraftList
             items={images.solution}
@@ -219,6 +229,19 @@ export function NoteForm({
         {progress ? <Message text={progress} tone="info" /> : null}
         <Button title="저장하기" onPress={submit} loading={saving} />
       </ScrollView>
+      {drawing ? (
+        <HandwritingPad
+          visible
+          onCancel={() => setDrawing(false)}
+          onDone={(result) => {
+            setDrawing(false);
+            setImages((all) => ({
+              ...all,
+              handwriting: [...all.handwriting, { type: 'new' as const, key: newKey(), picked: result }],
+            }));
+          }}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -232,7 +255,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function draftFromExisting(images: NoteImage[], urls: Record<string, string>, kind: 'problem' | 'solution'): DraftImage[] {
+export function draftFromExisting(images: NoteImage[], urls: Record<string, string>, kind: 'problem' | 'solution' | 'handwriting'): DraftImage[] {
   return images
     .filter((i) => i.kind === kind)
     .map((image) => ({ type: 'existing' as const, key: image.id, image, url: urls[image.storage_path] }));
