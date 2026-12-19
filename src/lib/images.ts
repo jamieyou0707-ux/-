@@ -70,3 +70,18 @@ export async function removeFiles(paths: string[]) {
   const { error } = await supabase.storage.from(BUCKET).remove(paths);
   if (error) throw error;
 }
+
+/** 내 폴더(<userId>/<noteId>/파일)의 모든 사진 파일을 지웁니다. 회원 탈퇴용. */
+export async function removeAllMyFiles(userId: string) {
+  const bucket = supabase.storage.from(BUCKET);
+  const { data: folders, error } = await bucket.list(userId, { limit: 1000 });
+  if (error) throw error;
+  for (const folder of folders ?? []) {
+    const prefix = `${userId}/${folder.name}`;
+    // 폴더 안 파일 목록 (폴더가 아니라 파일이면 바로 지움)
+    const { data: files, error: e2 } = await bucket.list(prefix, { limit: 1000 });
+    if (e2) throw e2;
+    const paths = (files ?? []).length > 0 ? files!.map((f) => `${prefix}/${f.name}`) : [prefix];
+    await removeFiles(paths);
+  }
+}

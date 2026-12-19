@@ -1,36 +1,31 @@
 import { Link, Stack, router } from 'expo-router';
-import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Button, colors, Message } from '../../components/ui';
-import { authErrorMessage, useAuth } from '../../lib/auth';
-import { notify } from '../../lib/confirm';
 import { dbErrorMessage, listSubjects } from '../../lib/db';
-import { supabase } from '../../lib/supabase';
 import { useFocusData } from '../../lib/useAsync';
 
 export default function HomeScreen() {
-  const { session } = useAuth();
   const { width } = useWindowDimensions();
   const { data: subjects, error, loading, reload } = useFocusData(listSubjects);
-  const [signingOut, setSigningOut] = useState(false);
 
   // 아이패드 가로 4칸, 세로 3칸, 좁은 화면 2칸
   const columns = width >= 1000 ? 4 : width >= 700 ? 3 : 2;
   const GAP = 14;
   const cardWidth = Math.floor((Math.min(width, 1200) - 48 - GAP * (columns - 1)) / columns);
 
-  async function signOut() {
-    setSigningOut(true);
-    const { error } = await supabase.auth.signOut();
-    setSigningOut(false);
-    if (error) notify('로그아웃하지 못했어요', authErrorMessage(error));
-  }
 
   return (
     <>
       <Stack.Screen
         options={{
+          headerLeft: () => (
+            <Link href="/settings" asChild>
+              <Pressable hitSlop={8}>
+                <Text style={styles.headerLink}>설정</Text>
+              </Pressable>
+            </Link>
+          ),
           headerRight: () => (
             <Link href="/subjects" asChild>
               <Pressable hitSlop={8}>
@@ -68,10 +63,6 @@ export default function HomeScreen() {
           ))}
         </View>
 
-        <View style={styles.account}>
-          <Text style={styles.accountText}>{session?.user.email}</Text>
-          <Button title="로그아웃" variant="outline" onPress={signOut} loading={signingOut} />
-        </View>
       </ScrollView>
     </>
   );
@@ -94,6 +85,4 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontSize: 22, fontWeight: '700', color: colors.text },
   cardSub: { fontSize: 14, color: colors.sub },
-  account: { marginTop: 32, gap: 10, maxWidth: 360, alignSelf: 'center', width: '100%' },
-  accountText: { textAlign: 'center', color: colors.sub, fontSize: 14 },
 });

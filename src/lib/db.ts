@@ -187,3 +187,9 @@ export async function updateImageOrder(images: { id: string; sort_order: number 
   const failed = results.find((r) => r.error);
   if (failed?.error) throw failed.error;
 }
+
+// ── 회원 탈퇴 ─────────────────────────────────────
+
+export async function deleteMyAccountRow() {
+  check(await supabase.rpc('delete_my_account'));
+}
