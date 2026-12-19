@@ -1,6 +1,7 @@
 import { Canvas, Fill, ImageFormat, Path, Skia, useCanvasRef, type SkPath } from '@shopify/react-native-skia';
 import { useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, PointerType, usePanGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,6 +16,7 @@ const ERASER_WIDTH = 28;
 const PAPER = '#ffffff';
 
 export type HandwritingResult = { uri: string; width: number; height: number };
+export type ProblemPicture = { key: string; uri: string; width?: number; height?: number };
 
 function toPath(points: Point[]): SkPath {
   const path = Skia.PathBuilder.Make();
@@ -41,16 +43,25 @@ function StrokePath({ stroke }: { stroke: Stroke }) {
   );
 }
 
-/** 애플펜슬로 풀이를 쓰는 전체 화면 판. 저장하면 이미지(data URI)를 돌려줍니다. */
+/**
+ * 애플펜슬로 풀이를 쓰는 전체 화면 판. 저장하면 이미지(data URI)를 돌려줍니다.
+ * 문제 사진이 있으면 화면을 둘로 나눠 문제를 보면서 쓸 수 있어요. (가로: 왼쪽 문제, 세로: 위 문제)
+ */
 export function HandwritingPad({
   visible,
+  problems = [],
   onCancel,
   onDone,
 }: {
   visible: boolean;
+  problems?: ProblemPicture[];
   onCancel: () => void;
   onDone: (result: HandwritingResult) => void;
 }) {
+  const window = useWindowDimensions();
+  const landscape = window.width >= window.height;
+  const [showProblem, setShowProblem] = useState(problems.length > 0);
+  const split = showProblem && problems.length > 0;
   const canvasRef = useCanvasRef();
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [redo, setRedo] = useState<Stroke[]>([]);
@@ -186,30 +197,52 @@ export function HandwritingPad({
             <ToolButton label="저장" primary onPress={save} />
           </View>
           <View style={styles.subbar}>
-            <Pressable onPress={() => setPencilOnly((v) => !v)} hitSlop={6}>
+            {problems.length > 0 ? (
+              <Pressable onPress={() => setShowProblem((v) => !v)} hitSlop={6}>
+                <Text style={[styles.subText, styles.subLink]}>{showProblem ? '📄 문제 숨기기' : '📄 문제 보면서 쓰기'}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable onPress={() => setPencilOnly((v) => !v)} hitSlop={6} style={{ flexShrink: 1 }}>
               <Text style={styles.subText}>
                 {pencilOnly ? '✏️ 애플펜슬로만 쓰기 (손가락·손바닥은 무시)  —  눌러서 손가락도 쓰기' : '☝️ 손가락으로도 쓰기  —  눌러서 펜슬만 쓰기'}
               </Text>
             </Pressable>
             {error ? <Text style={styles.error}>{error}</Text> : null}
           </View>
-          <GestureDetector gesture={pan}>
-            <View
-              style={styles.paper}
-              collapsable={false}
-              onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
-            >
-              {size.width > 0 ? (
-                <Canvas ref={canvasRef} style={{ width: size.width, height: size.height }}>
-                  <Fill color={PAPER} />
-                  {strokes.map((s, i) => (
-                    <StrokePath key={i} stroke={s} />
-                  ))}
-                  {current ? <StrokePath stroke={current} /> : null}
-                </Canvas>
-              ) : null}
-            </View>
-          </GestureDetector>
+          <View style={[styles.body, { flexDirection: landscape ? 'row' : 'column' }]}>
+            {split ? (
+              <ScrollView
+                style={[styles.problemPane, landscape ? { width: '42%' } : { height: '40%' }]}
+                contentContainerStyle={{ gap: 10, padding: 10 }}
+              >
+                {problems.map((p) => (
+                  <Image
+                    key={p.key}
+                    source={{ uri: p.uri }}
+                    style={[styles.problemImage, p.width && p.height ? { aspectRatio: p.width / p.height } : { height: 360 }]}
+                    contentFit="contain"
+                  />
+                ))}
+              </ScrollView>
+            ) : null}
+            <GestureDetector gesture={pan}>
+              <View
+                style={styles.paper}
+                collapsable={false}
+                onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+              >
+                {size.width > 0 ? (
+                  <Canvas ref={canvasRef} style={{ width: size.width, height: size.height }}>
+                    <Fill color={PAPER} />
+                    {strokes.map((s, i) => (
+                      <StrokePath key={i} stroke={s} />
+                    ))}
+                    {current ? <StrokePath stroke={current} /> : null}
+                  </Canvas>
+                ) : null}
+              </View>
+            </GestureDetector>
+          </View>
         </SafeAreaView>
       </GestureHandlerRootView>
     </Modal>
@@ -274,5 +307,9 @@ const styles = StyleSheet.create({
   subbar: { paddingHorizontal: 16, paddingVertical: 6, flexDirection: 'row', gap: 16, alignItems: 'center' },
   subText: { fontSize: 13, color: colors.sub },
   error: { fontSize: 13, color: colors.danger },
-  paper: { flex: 1, margin: 12, marginTop: 0, backgroundColor: PAPER, borderRadius: 8, overflow: 'hidden' },
+  body: { flex: 1, gap: 8, margin: 12, marginTop: 0 },
+  problemPane: { backgroundColor: '#f8fafc', borderRadius: 8 },
+  problemImage: { width: '100%', borderRadius: 6, backgroundColor: '#fff' },
+  subLink: { color: colors.primary, fontWeight: '700' },
+  paper: { flex: 1, backgroundColor: PAPER, borderRadius: 8, overflow: 'hidden' },
 });

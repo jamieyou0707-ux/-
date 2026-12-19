@@ -232,6 +232,13 @@ export function NoteForm({
       {drawing ? (
         <HandwritingPad
           visible
+          problems={images.problem.flatMap((d) =>
+            d.type === 'new'
+              ? [{ key: d.key, uri: d.picked.uri, width: d.picked.width, height: d.picked.height }]
+              : d.url
+                ? [{ key: d.key, uri: d.url }]
+                : [],
+          )}
           onCancel={() => setDrawing(false)}
           onDone={(result) => {
             setDrawing(false);
