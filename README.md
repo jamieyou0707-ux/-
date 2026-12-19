@@ -31,6 +31,7 @@ Expo(React Native, TypeScript)와 Supabase(로그인·DB·사진 저장)로 만�
 - `0001_init.sql`: 과목·단원·오답·사진 표
 - `0002_account.sql`: 약관 동의·보호자 동의 기록, 회원 탈퇴 기능
 - `0003_guardian.sql`: 보호자 동의 코드 보관
+- `0004_review.sql`: 간격 복습(1·3·7·14·30일)과 복습 기록
 
 1. SQL 파일을 열고 오른쪽 위 **Raw** 를 누른 뒤 글 전체를 복사합니다. (아이패드: 글을 길게 눌러 **전체 선택 → 복사**)
 2. Supabase 대시보드 왼쪽 메뉴 **SQL Editor → New query** 를 누르고 붙여 넣습니다.

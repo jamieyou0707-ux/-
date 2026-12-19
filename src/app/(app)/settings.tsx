@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { Button, colors, Message } from '../../components/ui';
 import { CONTACT_EMAIL } from '../../content/legal';
 import { authErrorMessage, useAuth } from '../../lib/auth';
 import { dbErrorMessage, deleteMyAccountRow } from '../../lib/db';
 import { removeAllMyFiles } from '../../lib/images';
+import { disableReminders, enableReminders, remindersEnabled, remindersSupported } from '../../lib/reminders';
 import { supabase } from '../../lib/supabase';
 
 const CONFIRM_WORD = '탈퇴';
@@ -18,9 +19,28 @@ export default function SettingsScreen() {
   const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reminder, setReminder] = useState(false);
+  const [reminderMsg, setReminderMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    remindersEnabled().then(setReminder);
+  }, []);
+
+  async function toggleReminder(on: boolean) {
+    setReminderMsg(null);
+    if (!on) {
+      setReminder(false);
+      await disableReminders();
+      return;
+    }
+    const ok = await enableReminders();
+    setReminder(ok);
+    if (!ok) setReminderMsg('알림 권한이 꺼져 있어요. 아이패드 설정 → 알림에서 Expo Go(오답노트) 알림을 켜 주세요.');
+  }
 
   async function signOut() {
     setSigningOut(true);
+    await disableReminders().catch(() => {}); // 다른 사람이 로그인할 수 있으니 알림 정리
     const { error } = await supabase.auth.signOut();
     setSigningOut(false);
     if (error) setError(authErrorMessage(error));
@@ -33,6 +53,7 @@ export default function SettingsScreen() {
     try {
       await removeAllMyFiles(session.user.id); // 사진 파일 먼저
       await deleteMyAccountRow(); // 계정과 모든 기록
+      await disableReminders().catch(() => {});
       await supabase.auth.signOut({ scope: 'local' });
     } catch (e) {
       setError(dbErrorMessage(e));
@@ -46,6 +67,16 @@ export default function SettingsScreen() {
         <Text style={styles.value}>{session?.user.email}</Text>
         <Button title="로그아웃" variant="outline" onPress={signOut} loading={signingOut} />
       </Section>
+
+      {remindersSupported ? (
+        <Section title="복습 알림">
+          <View style={styles.switchRow}>
+            <Text style={[styles.value, { flex: 1 }]}>복습할 날 아침 8시에 알려 주기</Text>
+            <Switch value={reminder} onValueChange={toggleReminder} />
+          </View>
+          <Message text={reminderMsg} />
+        </Section>
+      ) : null}
 
       <Section title="안내">
         <LinkRow label="이용약관" onPress={() => router.push('/legal/terms')} />
@@ -108,6 +139,7 @@ function LinkRow({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   container: { padding: 24, gap: 28, maxWidth: 640, width: '100%', alignSelf: 'center', paddingBottom: 60 },
   section: { gap: 10 },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.sub },
