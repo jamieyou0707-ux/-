@@ -80,6 +80,41 @@ Supabase 대시보드 → **Authentication → Emails → SMTP Settings** → **
 
 그러면 `supabase/functions` 가 바뀔 때마다 GitHub Actions(**Supabase functions**)가 함수를 자동으로 올려요. 처음 한 번은 Actions 탭 → **Supabase functions → Run workflow** 로 올릴 수 있어요.
 
+## TestFlight로 아이패드에 설치하기
+
+Expo Go 미리보기 대신 진짜 앱으로 설치해 보는 단계입니다. 모두 아이패드 사파리에서 할 수 있어요.
+
+### 1. Apple Developer Program 가입 (연 99달러)
+- 아이패드에서 **Apple Developer** 앱을 설치 → Account → **Enroll now**. 성인 명의만 가입할 수 있어요(미성년자면 보호자 명의).
+- 승인까지 보통 하루~이틀 걸려요.
+
+### 2. 번들 ID 등록과 앱 만들기
+1. https://developer.apple.com/account/resources/identifiers → **+** → App IDs → App
+   - Description: `odapnote`, Bundle ID: **Explicit** `com.odapnote.app` → Continue → Register
+2. https://appstoreconnect.apple.com → **앱 → + → 신규 앱**
+   - 플랫폼 iOS, 이름 `오답노트`(이미 있으면 `오답노트 - 수능 내신 오답 정리`처럼 뒤에 붙이기), 기본 언어 한국어
+   - 번들 ID `com.odapnote.app`, SKU `odapnote`, 사용자 액세스 전체
+3. 만든 앱 → **앱 정보** → 일반 정보의 **Apple ID**(숫자 10자리 정도)를 적어 두기 → `ASC_APP_ID`
+
+### 3. App Store Connect API 키 만들기
+1. App Store Connect → **사용자 및 액세스 → 통합 → App Store Connect API → 팀 키 → +**
+   - 이름 `eas`, 액세스 **관리(Admin)** → 생성
+2. **Issuer ID**(표 위쪽)와 **키 ID**를 적어 두기 → `ASC_ISSUER_ID`, `ASC_KEY_ID`
+3. **API 키 다운로드**(한 번만 가능) → 파일 앱에서 `.p8` 파일을 열어 글 전체(`-----BEGIN PRIVATE KEY-----` 부터 `-----END PRIVATE KEY-----` 까지)를 복사 → `ASC_API_KEY_P8`
+4. https://developer.apple.com/account → 멤버십 세부 사항의 **팀 ID**(10자리) → `APPLE_TEAM_ID`
+
+### 4. GitHub에 넣기
+저장소 **Settings → Secrets and variables → Actions**
+- Secrets 탭: `ASC_API_KEY_P8` (p8 글 전체)
+- Variables 탭: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `APPLE_TEAM_ID`, `ASC_APP_ID`
+- 회사 명의로 가입했다면 Variables에 `APPLE_TEAM_TYPE` = `COMPANY_OR_ORGANIZATION` (개인이면 안 넣어도 돼요)
+
+### 5. 빌드하고 올리기
+- 저장소 **Actions → TestFlight → Run workflow**
+- 빌드는 Expo 서버에서 20~40분 걸려요. https://expo.dev 의 프로젝트 → Builds 에서 진행 상황을 볼 수 있어요.
+- 다 되면 App Store Connect에 자동으로 올라가고, 애플 처리 후 **TestFlight** 탭에 나타나요.
+- 아이패드에 **TestFlight** 앱을 설치하고, App Store Connect → TestFlight → 내부 테스트 그룹에 내 Apple ID를 넣으면 설치할 수 있어요.
+
 ## 처음 한 번만 준비하기 (Windows)
 
 1. **Node.js 설치**: https://nodejs.org 에서 "LTS" 버전을 받아 설치합니다.
