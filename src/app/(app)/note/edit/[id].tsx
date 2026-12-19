@@ -36,6 +36,7 @@ export default function EditNoteScreen() {
             images: {
               problem: draftFromExisting(note_images, urls, 'problem'),
               solution: draftFromExisting(note_images, urls, 'solution'),
+              handwriting: draftFromExisting(note_images, urls, 'handwriting'),
             },
             removed: [],
           },

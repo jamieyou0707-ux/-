@@ -10,7 +10,10 @@ export function ImageDraftList({
   onChange,
   onAdd,
   busy,
+  addLabels,
 }: {
+  /** 추가 버튼 글자. 하나만 주면 그 버튼 하나만 보입니다. */
+  addLabels?: string[];
   items: DraftImage[];
   onChange: (next: DraftImage[]) => void;
   onAdd: (source: 'camera' | 'library') => void;
@@ -49,8 +52,14 @@ export function ImageDraftList({
         </ScrollView>
       ) : null}
       <View style={styles.addRow}>
-        <AddButton label="📷 카메라로 찍기" onPress={() => onAdd('camera')} disabled={busy} />
-        <AddButton label="🖼️ 앨범에서 고르기" onPress={() => onAdd('library')} disabled={busy} />
+        {addLabels ? (
+          <AddButton label={addLabels[0]} onPress={() => onAdd('camera')} disabled={busy} />
+        ) : (
+          <>
+            <AddButton label="📷 카메라로 찍기" onPress={() => onAdd('camera')} disabled={busy} />
+            <AddButton label="🖼️ 앨범에서 고르기" onPress={() => onAdd('library')} disabled={busy} />
+          </>
+        )}
       </View>
     </View>
   );
