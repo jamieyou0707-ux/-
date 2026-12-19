@@ -1,0 +1,5 @@
+# Supabase CLI 설정 (서버 함수 올릴 때 GitHub Actions가 씁니다)
+project_id = "odapnote"
+
+[functions.guardian-consent]
+verify_jwt = true

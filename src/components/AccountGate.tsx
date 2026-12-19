@@ -6,6 +6,7 @@ import { dbErrorMessage } from '../lib/db';
 import { consentFromMetadata, createMyProfile, getMyProfile, type AccountProfile, type Consent } from '../lib/profile';
 import { supabase } from '../lib/supabase';
 import { ConsentForm } from './ConsentForm';
+import { GuardianPending } from './GuardianPending';
 import { Button, FormScreen, Message, colors } from './ui';
 
 type State =
@@ -84,14 +85,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
 
   if (state.kind === 'pending') {
     return (
-      <FormScreen
-        title="보호자 동의를 기다리고 있어요"
-        subtitle={`만 14세 미만은 보호자 동의가 필요해요. 보호자(${state.profile.guardian_email ?? ''})가 동의하면 바로 쓸 수 있어요.`}
-      >
-        <Message text={saveError} />
-        <Button title="다시 확인" onPress={check} />
-        <Button title="로그아웃" variant="outline" onPress={signOut} />
-      </FormScreen>
+      <GuardianPending guardianEmail={state.profile.guardian_email ?? ''} onGranted={check} onSignOut={signOut} />
     );
   }
 

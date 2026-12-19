@@ -30,18 +30,29 @@ Expo(React Native, TypeScript)와 Supabase(로그인·DB·사진 저장)로 만�
 
 - `0001_init.sql`: 과목·단원·오답·사진 표
 - `0002_account.sql`: 약관 동의·보호자 동의 기록, 회원 탈퇴 기능
+- `0003_guardian.sql`: 보호자 동의 코드 보관
 
 1. SQL 파일을 열고 오른쪽 위 **Raw** 를 누른 뒤 글 전체를 복사합니다. (아이패드: 글을 길게 눌러 **전체 선택 → 복사**)
 2. Supabase 대시보드 왼쪽 메뉴 **SQL Editor → New query** 를 누르고 붙여 넣습니다.
 3. **Run** 을 누릅니다. "Success" 가 나오면 끝입니다. 여러 번 실행해도 괜찮아요.
 
-## Supabase 이메일 설정 (인증 코드)
+## 메일 발송 설정 (Gmail)
 
-회원가입 인증과 비밀번호 찾기는 메일로 받은 **숫자 코드**를 앱에 넣는 방식입니다.
-Supabase 기본 메일에는 링크만 있어서, 메일 문구에 코드를 넣어 줘야 합니다.
+가입 인증 코드, 비밀번호 재설정 코드, 보호자 동의 코드를 **앱 전용 Gmail 주소**로 보냅니다. 무료이고 하루 약 500통까지 보낼 수 있어요.
 
-Supabase 대시보드 → **Authentication → Emails (Email Templates)** 에서 두 개를 고칩니다.
+### 1. 앱 전용 Gmail 만들고 앱 비밀번호 받기
+1. 앱 전용 Gmail 계정을 새로 만듭니다. (예: `odapnote.app@gmail.com`) 개인 메일을 쓰면 그 주소가 모든 사용자에게 보여요.
+2. https://myaccount.google.com/security 에서 **2단계 인증**을 켭니다.
+3. https://myaccount.google.com/apppasswords 에서 이름을 `supabase` 로 넣고 **만들기** → 나온 16자리 **앱 비밀번호**를 복사합니다. (띄어쓰기는 빼도 돼요)
 
+### 2. Supabase 로그인 메일을 Gmail로 보내기
+Supabase 대시보드 → **Authentication → Emails → SMTP Settings** → **Enable custom SMTP** 켜기
+- Sender email: 앱 전용 Gmail 주소 / Sender name: `오답노트`
+- Host: `smtp.gmail.com` / Port: `465`
+- Username: 앱 전용 Gmail 주소 / Password: 앱 비밀번호
+- **Save**
+
+그 다음 같은 **Emails** 화면의 **Templates** 에서 두 개를 고칩니다.
 - **Confirm signup**: 제목 `오답노트 가입 인증 코드`, 본문
   ```html
   <h2>오답노트 가입 인증</h2>
@@ -55,7 +66,18 @@ Supabase 대시보드 → **Authentication → Emails (Email Templates)** 에서
   <h1>{{ .Token }}</h1>
   ```
 
-> 참고: Supabase 무료 요금제의 기본 메일 발송은 시간당 몇 통으로 제한됩니다. 출시 전에는 별도 메일 발송 서비스(SMTP)를 연결해야 합니다.
+마지막으로 **Authentication → Sign In / Providers → Email** 에서 **Confirm email** 을 다시 켜고 Save 합니다.
+
+### 3. 보호자 동의 메일 서버 함수
+1. Supabase 대시보드 → **Edge Functions → Secrets** 에서 두 개를 추가하고 Save
+   - `SMTP_USER` = 앱 전용 Gmail 주소
+   - `SMTP_PASS` = 앱 비밀번호
+2. https://supabase.com/dashboard/account/tokens 에서 **Generate new token** → 이름 `github` → 토큰 복사
+3. 이 저장소 **Settings → Secrets and variables → Actions → New repository secret**
+   - Name: `SUPABASE_ACCESS_TOKEN`, Secret: 복사한 토큰
+4. SQL `0003_guardian.sql` 을 실행합니다. (위 "DB 만들기" 참고)
+
+그러면 `supabase/functions` 가 바뀔 때마다 GitHub Actions(**Supabase functions**)가 함수를 자동으로 올려요. 처음 한 번은 Actions 탭 → **Supabase functions → Run workflow** 로 올릴 수 있어요.
 
 ## 처음 한 번만 준비하기 (Windows)
 
