@@ -88,6 +88,11 @@ begin
   end loop;
 end $$;
 
+-- 앱(로그인한 사용자)이 표를 쓸 수 있는 권한
+-- (새 Supabase 프로젝트는 SQL로 만든 표에 권한을 자동으로 주지 않습니다)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.subjects, public.units, public.notes, public.note_images to authenticated;
+
 -- 처음 로그인하면 기본 5과목 만들기 (이미 있으면 그대로)
 create or replace function public.ensure_default_subjects() returns void
 language sql security invoker as $$

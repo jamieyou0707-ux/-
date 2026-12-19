@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
   type TextInputProps,
+  type ViewStyle,
 } from 'react-native';
 
 export const colors = {
@@ -59,7 +60,9 @@ export function Button({
   loading,
   disabled,
   variant = 'primary',
+  style,
 }: {
+  style?: ViewStyle;
   title: string;
   onPress: () => void;
   loading?: boolean;
@@ -76,6 +79,7 @@ export function Button({
         styles.button,
         outline && styles.buttonOutline,
         (pressed || disabled) && styles.buttonDim,
+        style,
       ]}
     >
       {loading ? (

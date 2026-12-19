@@ -8,13 +8,14 @@ import {
   addSubject,
   countNotes,
   dbErrorMessage,
-  deleteSubject,
+
   listSubjects,
   moveItem,
   saveOrder,
   SUBJECT_COLORS,
   updateSubject,
 } from '../../lib/db';
+import { deleteSubjectWithFiles } from '../../lib/notes';
 import { useFocusData } from '../../lib/useAsync';
 
 export default function SubjectsScreen() {
@@ -74,7 +75,7 @@ export default function SubjectsScreen() {
               ? `이 과목의 오답 ${count}개와 단원이 모두 함께 지워져요. 되돌릴 수 없어요.`
               : '이 과목의 단원도 함께 지워져요.';
           if (await confirmAsync(`'${item.name}' 과목을 삭제할까요?`, warn)) {
-            await run(() => deleteSubject(item.id));
+            await run(() => deleteSubjectWithFiles(item.id));
           }
         }}
       />
