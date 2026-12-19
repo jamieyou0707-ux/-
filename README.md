@@ -22,6 +22,28 @@ Expo(React Native, TypeScript)와 Supabase(로그인·DB·사진 저장)로 만�
 
 (나중에 Expo Go에 들어 있지 않은 기능이 필요해지면, 그때는 Apple 개발자 계정으로 클라우드 빌드를 해서 TestFlight로 설치합니다.)
 
+## Supabase 이메일 설정 (인증 코드)
+
+회원가입 인증과 비밀번호 찾기는 메일로 받은 **숫자 코드**를 앱에 넣는 방식입니다.
+Supabase 기본 메일에는 링크만 있어서, 메일 문구에 코드를 넣어 줘야 합니다.
+
+Supabase 대시보드 → **Authentication → Emails (Email Templates)** 에서 두 개를 고칩니다.
+
+- **Confirm signup**: 제목 `오답노트 가입 인증 코드`, 본문
+  ```html
+  <h2>오답노트 가입 인증</h2>
+  <p>앱에 아래 인증 코드를 입력해 주세요.</p>
+  <h1>{{ .Token }}</h1>
+  ```
+- **Reset password**: 제목 `오답노트 비밀번호 재설정 코드`, 본문
+  ```html
+  <h2>오답노트 비밀번호 재설정</h2>
+  <p>앱에 아래 코드를 입력하고 새 비밀번호를 정해 주세요.</p>
+  <h1>{{ .Token }}</h1>
+  ```
+
+> 참고: Supabase 무료 요금제의 기본 메일 발송은 시간당 몇 통으로 제한됩니다. 출시 전에는 별도 메일 발송 서비스(SMTP)를 연결해야 합니다.
+
 ## 처음 한 번만 준비하기 (Windows)
 
 1. **Node.js 설치**: https://nodejs.org 에서 "LTS" 버전을 받아 설치합니다.
