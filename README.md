@@ -22,6 +22,14 @@ Expo(React Native, TypeScript)와 Supabase(로그인·DB·사진 저장)로 만�
 
 (나중에 Expo Go에 들어 있지 않은 기능이 필요해지면, 그때는 Apple 개발자 계정으로 클라우드 빌드를 해서 TestFlight로 설치합니다.)
 
+## DB 만들기 (Supabase SQL)
+
+과목·단원·오답·사진을 저장할 표와 "내 데이터는 나만" 규칙을 만듭니다. 처음 한 번, 그리고 새 SQL 파일이 생길 때마다 해 주세요.
+
+1. [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql) 파일을 열고 오른쪽 위 **Raw** 를 누른 뒤 글 전체를 복사합니다. (아이패드: 글을 길게 눌러 **전체 선택 → 복사**)
+2. Supabase 대시보드 왼쪽 메뉴 **SQL Editor → New query** 를 누르고 붙여 넣습니다.
+3. **Run** 을 누릅니다. "Success" 가 나오면 끝입니다. 여러 번 실행해도 괜찮아요.
+
 ## Supabase 이메일 설정 (인증 코드)
 
 회원가입 인증과 비밀번호 찾기는 메일로 받은 **숫자 코드**를 앱에 넣는 방식입니다.
