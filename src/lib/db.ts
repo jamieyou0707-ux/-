@@ -185,6 +185,41 @@ export async function setMastered(id: string, mastered: boolean) {
   return patch;
 }
 
+// ── 검색 ─────────────────────────────────────────
+
+export type SearchPeriod = 'all' | 'week' | 'month' | 'quarter';
+export type SearchQuery = {
+  text: string;
+  subjectId: string | null;
+  unitId: string | null;
+  reasons: string[];
+  period: SearchPeriod;
+  status: NoteFilter;
+};
+const PERIOD_DAYS: Record<SearchPeriod, number | null> = { all: null, week: 7, month: 30, quarter: 90 };
+export const SEARCH_LIMIT = 200;
+
+/** 글자(제목·출처·풀이·기타 이유)와 과목·단원·틀린 이유·기간·상태로 오답 찾기. 최신순, 최대 200개. */
+export async function searchNotes(q: SearchQuery): Promise<DueNote[]> {
+  let query = supabase.from('notes').select(`${NOTE_COLUMNS}, subjects(name, color)`);
+  // 검색어에서 PostgREST 필터 문법에 쓰이는 글자는 빼고 찾습니다.
+  const words = q.text.replace(/[,()%*\\:"]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  for (const w of words) {
+    query = query.or(
+      ['title', 'source', 'solution_text', 'reason_other', 'my_answer', 'correct_answer'].map((c) => `${c}.ilike.*${w}*`).join(','),
+    );
+  }
+  if (q.subjectId) query = query.eq('subject_id', q.subjectId);
+  if (q.unitId) query = query.eq('unit_id', q.unitId);
+  if (q.reasons.length > 0) query = query.overlaps('reasons', q.reasons);
+  const days = PERIOD_DAYS[q.period];
+  if (days) query = query.gte('created_at', new Date(Date.now() - days * 86_400_000).toISOString());
+  if (q.status === 'todo') query = query.eq('mastered', false);
+  if (q.status === 'done') query = query.eq('mastered', true);
+  const rows = check(await query.order('created_at', { ascending: false }).limit(SEARCH_LIMIT));
+  return (rows as unknown as DueNote[]).map((n) => sortImages(n) as DueNote);
+}
+
 // ── 복습 ─────────────────────────────────────────
 
 export type DueNote = Note & { subjects: { name: string; color: string } | null };

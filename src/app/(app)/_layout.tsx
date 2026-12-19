@@ -16,6 +16,7 @@ export default function AppLayout() {
       <Stack.Screen name="note/edit/[id]" options={{ title: '오답 수정' }} />
       <Stack.Screen name="settings" options={{ title: '설정' }} />
       <Stack.Screen name="review" options={{ title: '오늘의 복습' }} />
+      <Stack.Screen name="search" options={{ title: '오답 찾기' }} />
     </Stack>
     </AccountGate>
   );
