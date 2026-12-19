@@ -23,9 +23,6 @@ concurrency:
 jobs:
   preview:
     runs-on: ubuntu-latest
-    env:
-      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
-      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - name: EXPO_TOKEN 확인
         run: |
@@ -47,6 +44,17 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
 
       - run: npm ci
+
+      - name: Supabase 값 정리
+        env:
+          RAW_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          RAW_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          # "이름=값" 한 줄을 통째로 붙여 넣어도 값만 쓰도록 = 앞부분과 공백을 지웁니다.
+          url="${RAW_URL##*=}"; url="$(echo "$url" | tr -d '[:space:]')"
+          key="${RAW_KEY##*=}"; key="$(echo "$key" | tr -d '[:space:]')"
+          echo "EXPO_PUBLIC_SUPABASE_URL=$url" >> "$GITHUB_ENV"
+          echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
 
       - name: Expo 프로젝트 연결
         run: |
