@@ -63,7 +63,7 @@ export default function HomeScreen() {
               <Text style={styles.cardTitle} numberOfLines={1}>
                 {s.name}
               </Text>
-              <Text style={styles.cardSub}>단원 보기 ›</Text>
+              <Text style={styles.cardSub}>오답 보기 ›</Text>
             </Pressable>
           ))}
         </View>

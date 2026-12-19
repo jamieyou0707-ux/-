@@ -106,3 +106,84 @@ export function moveItem<T>(items: T[], index: number, delta: -1 | 1): T[] {
   [next[index], next[to]] = [next[to], next[index]];
   return next;
 }
+
+// ── 오답 ──────────────────────────────────────────
+
+export const REASONS = ['개념 부족', '계산 실수', '문제 잘못 읽음', '시간 부족', '찍어서 맞힘', '기타'] as const;
+export const OTHER_REASON = '기타';
+
+export type ImageKind = 'problem' | 'solution' | 'handwriting';
+export type NoteImage = { id: string; kind: ImageKind; storage_path: string; sort_order: number };
+
+export type NoteFields = {
+  subject_id: string;
+  unit_id: string | null;
+  title: string;
+  source: string;
+  solution_text: string;
+  my_answer: string;
+  correct_answer: string;
+  reasons: string[];
+  reason_other: string;
+};
+
+export type Note = NoteFields & {
+  id: string;
+  mastered: boolean;
+  created_at: string;
+  updated_at: string;
+  note_images: NoteImage[];
+};
+
+const NOTE_COLUMNS =
+  'id, subject_id, unit_id, title, source, solution_text, my_answer, correct_answer, reasons, reason_other, mastered, created_at, updated_at, note_images(id, kind, storage_path, sort_order)';
+
+export type NoteFilter = 'todo' | 'done' | 'all';
+
+export async function listNotes(subjectId: string, filter: NoteFilter, unitId: string | null): Promise<Note[]> {
+  let q = supabase.from('notes').select(NOTE_COLUMNS).eq('subject_id', subjectId);
+  if (filter === 'todo') q = q.eq('mastered', false);
+  if (filter === 'done') q = q.eq('mastered', true);
+  if (unitId) q = q.eq('unit_id', unitId);
+  const rows = check(await q.order('created_at', { ascending: false }));
+  return (rows as Note[]).map(sortImages);
+}
+
+export async function getNote(id: string): Promise<Note> {
+  return sortImages(check(await supabase.from('notes').select(NOTE_COLUMNS).eq('id', id).single()) as Note);
+}
+
+function sortImages(note: Note): Note {
+  return { ...note, note_images: [...(note.note_images ?? [])].sort((a, b) => a.sort_order - b.sort_order) };
+}
+
+export async function createNote(fields: NoteFields): Promise<string> {
+  const row = check(await supabase.from('notes').insert(fields).select('id').single()) as { id: string };
+  return row.id;
+}
+
+export async function updateNote(id: string, fields: Partial<NoteFields> & { mastered?: boolean }) {
+  check(await supabase.from('notes').update(fields).eq('id', id));
+}
+
+export async function deleteNoteRow(id: string) {
+  check(await supabase.from('notes').delete().eq('id', id));
+}
+
+export async function addNoteImages(noteId: string, images: { kind: ImageKind; storage_path: string; sort_order: number }[]) {
+  if (images.length === 0) return;
+  check(await supabase.from('note_images').insert(images.map((i) => ({ ...i, note_id: noteId }))));
+}
+
+export async function deleteNoteImages(ids: string[]) {
+  if (ids.length === 0) return;
+  check(await supabase.from('note_images').delete().in('id', ids));
+}
+
+export async function updateImageOrder(images: { id: string; sort_order: number }[]) {
+  const results = await Promise.all(
+    images.map((i) => supabase.from('note_images').update({ sort_order: i.sort_order }).eq('id', i.id)),
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw failed.error;
+}
