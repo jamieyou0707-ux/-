@@ -1,11 +1,12 @@
 import { Stack } from 'expo-router';
 
 import { AccountGate } from '../../components/AccountGate';
+import { solidHeader } from '../../components/header';
 
 export default function AppLayout() {
   return (
     <AccountGate>
-    <Stack screenOptions={{ headerTitleStyle: { fontWeight: '700' }, headerBackTitle: '뒤로' }}>
+    <Stack screenOptions={{ ...solidHeader, headerTitleStyle: { fontWeight: '700' }, headerBackTitle: '뒤로' }}>
       <Stack.Screen name="index" options={{ title: '오답노트' }} />
       <Stack.Screen name="subjects" options={{ title: '과목 편집' }} />
       <Stack.Screen name="subject/[id]" options={{ title: '' }} />
