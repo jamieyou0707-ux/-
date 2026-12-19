@@ -1,14 +1,17 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { ConsentForm } from '../../components/ConsentForm';
 import { Button, Field, FormScreen, Message, TextLink } from '../../components/ui';
 import { authErrorMessage, isValidEmail, MIN_PASSWORD_LENGTH } from '../../lib/auth';
+import { consentMetadata, type Consent } from '../../lib/profile';
 import { supabase } from '../../lib/supabase';
 
 export default function SignUpScreen() {
   // 로그인 화면에서 "인증 안 됨"으로 넘어온 경우 바로 코드 입력 단계로 갑니다.
   const { verifyEmail } = useLocalSearchParams<{ verifyEmail?: string }>();
-  const [step, setStep] = useState<'form' | 'verify'>(verifyEmail ? 'verify' : 'form');
+  const [step, setStep] = useState<'consent' | 'form' | 'verify'>(verifyEmail ? 'verify' : 'consent');
+  const [consent, setConsent] = useState<Consent | null>(null);
   const [email, setEmail] = useState(verifyEmail ?? '');
   const [password, setPassword] = useState('');
   const [password2, setPassword2] = useState('');
@@ -26,7 +29,11 @@ export default function SignUpScreen() {
       return setError(`비밀번호는 ${MIN_PASSWORD_LENGTH}자 이상으로 정해 주세요.`);
     if (password !== password2) return setError('비밀번호가 서로 달라요.');
     setLoading(true);
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { data: consent ? consentMetadata(consent) : {} },
+    });
     setLoading(false);
     if (error) return setError(authErrorMessage(error));
     // 이메일 인증을 꺼 두었으면 바로 로그인되어 홈으로 갑니다.
@@ -53,6 +60,20 @@ export default function SignUpScreen() {
     const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
     if (error) setError(authErrorMessage(error));
     else setInfo('인증 코드를 다시 보냈어요.');
+  }
+
+  if (step === 'consent') {
+    return (
+      <FormScreen title="회원가입" subtitle="먼저 약관을 확인하고 동의해 주세요.">
+        <ConsentForm
+          submitTitle="다음"
+          onSubmit={(c) => {
+            setConsent(c);
+            setStep('form');
+          }}
+        />
+      </FormScreen>
+    );
   }
 
   if (step === 'verify') {

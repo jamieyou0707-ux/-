@@ -26,7 +26,12 @@ Expo(React Native, TypeScript)와 Supabase(로그인·DB·사진 저장)로 만�
 
 과목·단원·오답·사진을 저장할 표와 "내 데이터는 나만" 규칙을 만듭니다. 처음 한 번, 그리고 새 SQL 파일이 생길 때마다 해 주세요.
 
-1. [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql) 파일을 열고 오른쪽 위 **Raw** 를 누른 뒤 글 전체를 복사합니다. (아이패드: 글을 길게 눌러 **전체 선택 → 복사**)
+`supabase/migrations/` 폴더의 SQL 파일을 **번호 순서대로** 실행합니다. 이미 실행한 파일은 건너뛰어도 되고, 다시 실행해도 괜찮아요.
+
+- `0001_init.sql`: 과목·단원·오답·사진 표
+- `0002_account.sql`: 약관 동의·보호자 동의 기록, 회원 탈퇴 기능
+
+1. SQL 파일을 열고 오른쪽 위 **Raw** 를 누른 뒤 글 전체를 복사합니다. (아이패드: 글을 길게 눌러 **전체 선택 → 복사**)
 2. Supabase 대시보드 왼쪽 메뉴 **SQL Editor → New query** 를 누르고 붙여 넣습니다.
 3. **Run** 을 누릅니다. "Success" 가 나오면 끝입니다. 여러 번 실행해도 괜찮아요.
 

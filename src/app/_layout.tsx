@@ -37,6 +37,11 @@ function RootNavigator() {
       <Stack.Protected guard={!session}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      {/* 약관은 로그인 전후 모두 볼 수 있어요 */}
+      <Stack.Screen
+        name="legal/[doc]"
+        options={{ headerShown: true, headerBackTitle: '뒤로', headerTitleStyle: { fontWeight: '700' } }}
+      />
     </Stack>
   );
 }
