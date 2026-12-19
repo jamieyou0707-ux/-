@@ -1,9 +1,9 @@
-import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '../../../components/Chip';
+import { NoteListItem } from '../../../components/NoteListItem';
 import { Button, colors, Message } from '../../../components/ui';
 import { dbErrorMessage, getSubject, listNotes, listUnits, type NoteFilter } from '../../../lib/db';
 import { signedUrls } from '../../../lib/images';
@@ -90,28 +90,13 @@ export default function SubjectScreen() {
 
         {notes.map((n) => {
           const first = n.note_images.find((i) => i.kind === 'problem');
-          const uri = first ? urls[first.storage_path] : undefined;
           return (
-            <Pressable
+            <NoteListItem
               key={n.id}
-              onPress={() => router.push({ pathname: '/note/[id]', params: { id: n.id } })}
-              style={({ pressed }) => [styles.item, pressed && { opacity: 0.7 }]}
-            >
-              {uri ? <Image source={{ uri }} style={styles.thumb} contentFit="cover" /> : <View style={[styles.thumb, styles.noThumb]}><Text style={styles.noThumbText}>사진 없음</Text></View>}
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={styles.itemTitle} numberOfLines={1}>
-                  {n.title || n.source || '제목 없음'}
-                </Text>
-                {n.title && n.source ? <Text style={styles.itemSub} numberOfLines={1}>{n.source}</Text> : null}
-                <Text style={styles.itemSub} numberOfLines={1}>
-                  {[unitName(n.unit_id), n.reasons.join(' · ')].filter(Boolean).join('  |  ') || ' '}
-                </Text>
-                <Text style={styles.itemDate}>
-                  {new Date(n.created_at).toLocaleDateString('ko-KR')}
-                  {n.mastered ? '  ✓ 완료' : ''}
-                </Text>
-              </View>
-            </Pressable>
+              note={n}
+              thumbUrl={first ? urls[first.storage_path] : undefined}
+              unitName={unitName(n.unit_id)}
+            />
           );
         })}
       </ScrollView>
@@ -128,20 +113,4 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 15, color: colors.sub, fontWeight: '600' },
   tabTextOn: { color: colors.text },
   empty: { color: colors.sub, fontSize: 15, textAlign: 'center', marginTop: 24 },
-  item: {
-    flexDirection: 'row',
-    gap: 14,
-    padding: 12,
-    borderRadius: 14,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-  },
-  thumb: { width: 96, height: 96, borderRadius: 10, backgroundColor: '#e2e8f0' },
-  noThumb: { alignItems: 'center', justifyContent: 'center' },
-  noThumbText: { color: '#94a3b8', fontSize: 13 },
-  itemTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
-  itemSub: { fontSize: 14, color: colors.sub },
-  itemDate: { fontSize: 13, color: '#94a3b8' },
 });

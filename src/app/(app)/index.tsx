@@ -38,11 +38,18 @@ export default function HomeScreen() {
             </Link>
           ),
           headerRight: () => (
-            <Link href="/subjects" asChild>
-              <Pressable hitSlop={8}>
-                <Text style={styles.headerLink}>과목 편집</Text>
-              </Pressable>
-            </Link>
+            <View style={{ flexDirection: 'row' }}>
+              <Link href="/search" asChild>
+                <Pressable hitSlop={8} accessibilityLabel="오답 찾기">
+                  <Text style={styles.headerLink}>🔍 찾기</Text>
+                </Pressable>
+              </Link>
+              <Link href="/subjects" asChild>
+                <Pressable hitSlop={8}>
+                  <Text style={styles.headerLink}>과목 편집</Text>
+                </Pressable>
+              </Link>
+            </View>
           ),
         }}
       />
