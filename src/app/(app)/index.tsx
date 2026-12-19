@@ -1,59 +1,99 @@
+import { Link, Stack, router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { Button, colors } from '../../components/ui';
+import { Button, colors, Message } from '../../components/ui';
 import { authErrorMessage, useAuth } from '../../lib/auth';
+import { notify } from '../../lib/confirm';
+import { dbErrorMessage, listSubjects } from '../../lib/db';
 import { supabase } from '../../lib/supabase';
+import { useFocusData } from '../../lib/useAsync';
 
 export default function HomeScreen() {
   const { session } = useAuth();
+  const { width } = useWindowDimensions();
+  const { data: subjects, error, loading, reload } = useFocusData(listSubjects);
   const [signingOut, setSigningOut] = useState(false);
+
+  // 아이패드 가로 4칸, 세로 3칸, 좁은 화면 2칸
+  const columns = width >= 1000 ? 4 : width >= 700 ? 3 : 2;
+  const GAP = 14;
+  const cardWidth = Math.floor((Math.min(width, 1200) - 48 - GAP * (columns - 1)) / columns);
 
   async function signOut() {
     setSigningOut(true);
     const { error } = await supabase.auth.signOut();
     setSigningOut(false);
-    if (error) Alert.alert('로그아웃하지 못했어요', authErrorMessage(error));
-    // 성공하면 로그인 화면으로 자동으로 돌아갑니다.
+    if (error) notify('로그아웃하지 못했어요', authErrorMessage(error));
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>오답노트</Text>
-      <Text style={styles.subtitle}>틀린 문제를 찍고, 풀이를 쓰고, 과목별로 모아 두세요.</Text>
+    <>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Link href="/subjects" asChild>
+              <Pressable hitSlop={8}>
+                <Text style={styles.headerLink}>과목 편집</Text>
+              </Pressable>
+            </Link>
+          ),
+        }}
+      />
+      <ScrollView contentContainerStyle={styles.container}>
+        <Text style={styles.heading}>과목</Text>
+        {loading && !subjects ? <ActivityIndicator style={{ marginTop: 24 }} /> : null}
+        {error ? (
+          <View style={{ gap: 12 }}>
+            <Message text={dbErrorMessage(error)} />
+            <Button title="다시 시도" variant="outline" onPress={reload} />
+          </View>
+        ) : null}
+        <View style={styles.grid}>
+          {subjects?.map((s) => (
+            <Pressable
+              key={s.id}
+              onPress={() => router.push({ pathname: '/subject/[id]', params: { id: s.id } })}
+              style={({ pressed }) => [
+                styles.card,
+                { width: cardWidth, borderTopColor: s.color },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Text style={styles.cardTitle} numberOfLines={1}>
+                {s.name}
+              </Text>
+              <Text style={styles.cardSub}>단원 보기 ›</Text>
+            </Pressable>
+          ))}
+        </View>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>로그인한 계정</Text>
-        <Text style={styles.email}>{session?.user.email ?? '알 수 없음'}</Text>
-        <Text style={styles.note}>과목 관리와 오답 작성은 다음 단계에서 이 화면에 들어와요.</Text>
-        <Button title="로그아웃" variant="outline" onPress={signOut} loading={signingOut} />
-      </View>
-    </View>
+        <View style={styles.account}>
+          <Text style={styles.accountText}>{session?.user.email}</Text>
+          <Button title="로그아웃" variant="outline" onPress={signOut} loading={signingOut} />
+        </View>
+      </ScrollView>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 32,
-    backgroundColor: colors.bg,
-  },
-  title: { fontSize: 40, fontWeight: '800', color: colors.text },
-  subtitle: { marginTop: 8, fontSize: 18, color: colors.sub, textAlign: 'center' },
+  container: { padding: 24, gap: 16, backgroundColor: colors.bg, flexGrow: 1, maxWidth: 1200, width: '100%', alignSelf: 'center' },
+  headerLink: { color: colors.primary, fontSize: 17, fontWeight: '600', paddingHorizontal: 8 },
+  heading: { fontSize: 26, fontWeight: '800', color: colors.text },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   card: {
-    marginTop: 40,
-    width: '100%',
-    maxWidth: 440,
-    padding: 24,
+    minHeight: 110,
+    padding: 18,
     borderRadius: 16,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-    gap: 12,
+    borderTopWidth: 6,
+    justifyContent: 'space-between',
   },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: '#334155' },
-  email: { fontSize: 20, fontWeight: '600', color: colors.text },
-  note: { fontSize: 14, color: colors.sub, lineHeight: 20 },
+  cardTitle: { fontSize: 22, fontWeight: '700', color: colors.text },
+  cardSub: { fontSize: 14, color: colors.sub },
+  account: { marginTop: 32, gap: 10, maxWidth: 360, alignSelf: 'center', width: '100%' },
+  accountText: { textAlign: 'center', color: colors.sub, fontSize: 14 },
 });
