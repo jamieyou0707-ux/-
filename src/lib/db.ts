@@ -1,3 +1,4 @@
+import { localDate } from './dates';
 import { supabase } from './supabase';
 
 export type Subject = { id: string; name: string; color: string; sort_order: number };
@@ -130,13 +131,15 @@ export type NoteFields = {
 export type Note = NoteFields & {
   id: string;
   mastered: boolean;
+  review_stage: number;
+  next_review_at: string | null;
   created_at: string;
   updated_at: string;
   note_images: NoteImage[];
 };
 
 const NOTE_COLUMNS =
-  'id, subject_id, unit_id, title, source, solution_text, my_answer, correct_answer, reasons, reason_other, mastered, created_at, updated_at, note_images(id, kind, storage_path, sort_order)';
+  'id, subject_id, unit_id, title, source, solution_text, my_answer, correct_answer, reasons, reason_other, mastered, review_stage, next_review_at, created_at, updated_at, note_images(id, kind, storage_path, sort_order)';
 
 export type NoteFilter = 'todo' | 'done' | 'all';
 
@@ -158,12 +161,63 @@ function sortImages(note: Note): Note {
 }
 
 export async function createNote(fields: NoteFields): Promise<string> {
-  const row = check(await supabase.from('notes').insert(fields).select('id').single()) as { id: string };
+  // 새 오답은 다음 날 첫 복습
+  const row = check(
+    await supabase
+      .from('notes')
+      .insert({ ...fields, review_stage: 0, next_review_at: localDate(1) })
+      .select('id')
+      .single(),
+  ) as { id: string };
   return row.id;
 }
 
-export async function updateNote(id: string, fields: Partial<NoteFields> & { mastered?: boolean }) {
+export async function updateNote(id: string, fields: Partial<NoteFields>) {
   check(await supabase.from('notes').update(fields).eq('id', id));
+}
+
+/** 완료 표시를 바꿉니다. 완료를 풀면 복습을 처음(내일)부터 다시 시작해요. */
+export async function setMastered(id: string, mastered: boolean) {
+  const patch = mastered
+    ? { mastered: true, next_review_at: null }
+    : { mastered: false, review_stage: 0, next_review_at: localDate(1) };
+  check(await supabase.from('notes').update(patch).eq('id', id));
+  return patch;
+}
+
+// ── 복습 ─────────────────────────────────────────
+
+export type DueNote = Note & { subjects: { name: string; color: string } | null };
+
+/** 오늘(또는 지난) 복습할 오답. 오래 밀린 것부터. */
+export async function listDueNotes(): Promise<DueNote[]> {
+  const rows = check(
+    await supabase
+      .from('notes')
+      .select(`${NOTE_COLUMNS}, subjects(name, color)`)
+      .eq('mastered', false)
+      .lte('next_review_at', localDate())
+      .order('next_review_at', { ascending: true })
+      .order('created_at', { ascending: true }),
+  );
+  return (rows as unknown as DueNote[]).map((n) => sortImages(n) as DueNote);
+}
+
+/** 완료하지 않은 오답의 다음 복습일 목록 (알림과 홈 요약용) */
+export async function listUpcomingReviewDates(): Promise<string[]> {
+  const rows = check(
+    await supabase.from('notes').select('next_review_at').eq('mastered', false).not('next_review_at', 'is', null),
+  ) as { next_review_at: string }[];
+  return rows.map((r) => r.next_review_at);
+}
+
+export type ReviewResult = 'correct' | 'wrong';
+
+export async function recordReview(noteId: string, result: ReviewResult) {
+  const rows = check(
+    await supabase.rpc('record_review', { p_note_id: noteId, p_result: result, p_today: localDate() }),
+  ) as { review_stage: number; next_review_at: string | null; mastered: boolean }[];
+  return rows[0];
 }
 
 export async function deleteNoteRow(id: string) {

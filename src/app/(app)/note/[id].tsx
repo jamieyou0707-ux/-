@@ -6,7 +6,8 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View
 import { Chip } from '../../../components/Chip';
 import { Button, colors, Message } from '../../../components/ui';
 import { confirmAsync } from '../../../lib/confirm';
-import { dbErrorMessage, getNote, getSubject, listUnits, OTHER_REASON, updateNote } from '../../../lib/db';
+import { formatDay, relativeDay } from '../../../lib/dates';
+import { dbErrorMessage, getNote, getSubject, listUnits, OTHER_REASON, setMastered } from '../../../lib/db';
 import { signedUrls } from '../../../lib/images';
 import { deleteNote } from '../../../lib/notes';
 import { useFocusData } from '../../../lib/useAsync';
@@ -42,8 +43,8 @@ export default function NoteDetailScreen() {
     setBusy(true);
     setError(null);
     try {
-      await updateNote(note.id, { mastered: !note.mastered });
-      setData({ ...data!, note: { ...note, mastered: !note.mastered } });
+      const patch = await setMastered(note.id, !note.mastered);
+      setData({ ...data!, note: { ...note, ...patch } });
     } catch (e) {
       setError(dbErrorMessage(e));
     } finally {
@@ -84,6 +85,11 @@ export default function NoteDetailScreen() {
           {note.mastered ? <Chip label="✓ 완료" selected color={colors.success} /> : null}
         </View>
         {note.source ? <Text style={styles.source}>{note.source}</Text> : null}
+        {!note.mastered && note.next_review_at ? (
+          <Text style={styles.source}>
+            다음 복습: {formatDay(note.next_review_at)} · {relativeDay(note.next_review_at)} ({note.review_stage + 1}/5단계)
+          </Text>
+        ) : null}
 
         {problemImages.map((img) => (
           <Pressable key={img.id} onPress={() => setZoom(urls[img.storage_path] ?? null)}>
