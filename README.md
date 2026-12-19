@@ -1,25 +1,92 @@
 # 오답노트
 
-틀린 문제를 사진으로 찍어 과목별로 저장하고 복습하는 웹앱입니다. 설치 없이 폰 브라우저에서 열고, "홈 화면에 추가"하면 앱처럼 쓸 수 있어요.
+틀린 문제 사진을 올리고, 풀이과정을 쓰고, 과목별로 모아 두는 아이패드용 오답노트 앱입니다.
+Expo(React Native, TypeScript)와 Supabase(로그인·DB·사진 저장)로 만듭니다.
 
-## 기능
-- 📷 카메라로 찍기 / 앨범에서 고르기 (사진은 자동으로 줄여서 저장)
-- 과목별 저장 (기본: 국어·수학·영어·과학·사회, 과목 추가·이름 변경·순서 변경·삭제 가능)
-- 틀린 이유 태그, 내가 쓴 답, 정답(눌러야 보임), 메모/풀이
-- 복습 기록: "다시 풀었어요" 횟수, "완벽히 알아요"로 완료 처리
-- 과목별 목록: 복습할 문제 / 완료 / 전체
-- 백업 파일 내보내기·불러오기 (메뉴 ⋯)
-- 오프라인에서도 열림
+- 기획 문서: https://claude.ai/artifact/SbTmxJyfksbCwDmeDAjuY3
+- 지금 단계: **1단계 개발 시작** (빈 앱 + Supabase 연결 확인 화면)
 
-## 데이터
-모든 사진과 기록은 **이 기기의 브라우저 안(IndexedDB)** 에만 저장됩니다. 서버로 보내지 않아요. 브라우저 데이터를 지우면 함께 지워지니, 가끔 메뉴에서 백업 파일을 내보내 두세요.
+## 아이패드만으로 작업하기 (PC 없이)
 
-## 실행
-정적 파일만 있으면 됩니다.
+코드는 Claude가 고치고, GitHub이 자동으로 앱을 Expo 서버에 올립니다. 아이패드에서는 QR 코드만 찍어 확인하면 됩니다.
+처음 한 번만 아래를 아이패드 사파리에서 해 주세요.
 
-```bash
-python3 -m http.server 8000
-# 브라우저에서 http://localhost:8000
+1. **Expo 토큰 만들기**: https://expo.dev 로그인 → 오른쪽 위 프로필 → **Account settings → Access tokens → Create token** → 이름 아무거나 → 나온 토큰 복사
+2. **GitHub에 토큰 넣기**: 이 저장소 → **Settings → Secrets and variables → Actions → Secrets 탭 → New repository secret**
+   - Name: `EXPO_TOKEN`, Secret: 복사한 토큰
+3. **Supabase 값 넣기**: 같은 화면의 **Variables 탭 → New repository variable** 로 두 개
+   - `EXPO_PUBLIC_SUPABASE_URL` = Project URL
+   - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = Publishable key
+4. 아이패드에 **Expo Go** 앱을 설치하고 같은 Expo 계정으로 로그인
+5. PR에 달린 **QR 코드 댓글**을 아이패드 카메라로 찍으면 Expo Go에서 앱이 열립니다.
+
+(나중에 Expo Go에 들어 있지 않은 기능이 필요해지면, 그때는 Apple 개발자 계정으로 클라우드 빌드를 해서 TestFlight로 설치합니다.)
+
+## 처음 한 번만 준비하기 (Windows)
+
+1. **Node.js 설치**: https://nodejs.org 에서 "LTS" 버전을 받아 설치합니다.
+2. **코드 받기**: GitHub Desktop 또는 Git으로 이 저장소를 내 PC에 내려받습니다.
+3. **터미널 열기**: 내려받은 폴더를 연 뒤, 주소창에 `cmd` 라고 치고 Enter를 누르면 그 폴더에서 명령 창이 열립니다.
+4. **필요한 부품 설치**: 명령 창에 아래를 입력합니다. (몇 분 걸려요)
+
+   ```
+   npm install
+   ```
+
+## Supabase 키 넣기
+
+앱이 내 Supabase 서버를 찾아가려면 **프로젝트 주소**와 **Publishable 키** 두 가지가 필요합니다.
+
+1. https://supabase.com/dashboard 에 들어가 내 프로젝트를 엽니다. (아직 없으면 "New project"로 하나 만드세요. 지역은 Seoul 추천)
+2. 화면 위쪽의 **Connect** 버튼을 누르거나, 왼쪽 아래 **Project Settings → API Keys** 로 갑니다.
+3. 두 값을 복사해 둡니다.
+   - **Project URL**: `https://abcdefgh.supabase.co` 처럼 생긴 주소
+   - **Publishable key**: `sb_publishable_...` 로 시작하는 키 (예전 화면이면 `anon` `public` 키를 써도 됩니다)
+4. 명령 창에 아래 두 줄을 입력하면 `.env` 파일이 만들어지고 메모장으로 열립니다.
+
+   ```
+   copy .env.example .env
+   notepad .env
+   ```
+
+5. `=` 뒤의 예시 글자를 지우고 복사한 값을 붙여 넣은 뒤 저장합니다.
+
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=https://abcdefgh.supabase.co
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxx
+   ```
+
+> `.env` 파일은 GitHub에 올라가지 않도록 막아 두었습니다.
+> **secret 키(`sb_secret_...`, `service_role`)는 절대 넣지 마세요.** 앱에는 Publishable 키만 넣습니다.
+
+## 아이패드에서 실행해 보기
+
+1. 아이패드 앱스토어에서 **Expo Go** 앱을 설치합니다.
+2. PC 명령 창에서 아래를 입력합니다.
+
+   ```
+   npx expo start
+   ```
+
+3. 화면에 QR 코드가 나오면, 아이패드 **카메라 앱**으로 비추고 뜨는 알림을 누릅니다. Expo Go에서 앱이 열립니다.
+4. 화면에 **"✅ Supabase에 연결됐어요"** 가 보이면 준비 끝입니다.
+
+잘 안 될 때:
+- PC와 아이패드가 **같은 와이파이**에 있어야 합니다.
+- 그래도 안 되면 `npx expo start --tunnel` 로 실행해 보세요.
+- "키를 아직 넣지 않았어요"가 나오면 `.env` 를 저장했는지 확인하고, 명령 창에서 `Ctrl + C` 로 끈 뒤 다시 `npx expo start` 하세요.
+
+## 개발용 명령
+
+```
+npx expo start      # 개발 서버 실행
+npm run typecheck   # 타입 검사
 ```
 
-폰에서 쓰려면 GitHub Pages 같은 정적 호스팅에 올리면 됩니다 (카메라·오프라인 기능은 https 에서 동작).
+## 폴더 구조
+
+```
+src/app/        화면 (파일 하나가 화면 하나, Expo Router)
+src/lib/        공용 코드 (supabase.ts: 서버 연결)
+assets/         아이콘, 시작 화면 이미지
+```
