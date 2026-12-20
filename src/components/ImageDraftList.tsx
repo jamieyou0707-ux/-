@@ -11,7 +11,10 @@ export function ImageDraftList({
   onAdd,
   busy,
   addLabels,
+  big,
 }: {
+  /** 추가 버튼을 크게 (손글씨 풀이처럼 주로 쓰는 칸) */
+  big?: boolean;
   /** 추가 버튼 글자. 하나만 주면 그 버튼 하나만 보입니다. */
   addLabels?: string[];
   items: DraftImage[];
@@ -53,7 +56,7 @@ export function ImageDraftList({
       ) : null}
       <View style={styles.addRow}>
         {addLabels ? (
-          <AddButton label={addLabels[0]} onPress={() => onAdd('camera')} disabled={busy} />
+          <AddButton label={addLabels[0]} onPress={() => onAdd('camera')} disabled={busy} big={big} />
         ) : (
           <>
             <AddButton label="📷 카메라로 찍기" onPress={() => onAdd('camera')} disabled={busy} />
@@ -80,15 +83,15 @@ function SmallButton({ label, a11y, onPress, disabled }: { label: string; a11y: 
   );
 }
 
-function AddButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+function AddButton({ label, onPress, disabled, big }: { label: string; onPress: () => void; disabled?: boolean; big?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.add, (pressed || disabled) && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.add, big && styles.addBig, (pressed || disabled) && { opacity: 0.6 }]}
     >
-      <Text style={styles.addText}>{label}</Text>
+      <Text style={[styles.addText, big && styles.addBigText]}>{label}</Text>
     </Pressable>
   );
 }
@@ -110,5 +113,7 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: '#eff6ff',
   },
+  addBig: { flexGrow: 1, minHeight: 140, alignItems: 'center', justifyContent: 'center' },
+  addBigText: { fontSize: 19, fontWeight: '700' },
   addText: { color: colors.primary, fontSize: 16, fontWeight: '600' },
 });

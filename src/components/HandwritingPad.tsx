@@ -1,11 +1,12 @@
-import { Canvas, Fill, ImageFormat, Path, Skia, useCanvasRef, type SkPath } from '@shopify/react-native-skia';
+import { Canvas, Fill, Group, ImageFormat, PaintStyle, Path, Skia, StrokeCap, StrokeJoin, type SkPath } from '@shopify/react-native-skia';
 import { useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { GestureDetector, GestureHandlerRootView, PointerType, usePanGesture } from 'react-native-gesture-handler';
+import { Modal, PixelRatio, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, PointerType, usePanGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors } from './ui';
+import { useZoom, ZoomableView, ZoomControls } from './Zoom';
 
 type Point = { x: number; y: number };
 type Stroke = { points: Point[]; color: string; width: number };
@@ -43,8 +44,32 @@ function StrokePath({ stroke }: { stroke: Stroke }) {
   );
 }
 
+/** 손글씨를 원래 크기(확대 전) 그림으로 그립니다. 화면 확대 상태와 상관없이 같은 결과가 나와요. */
+function renderStrokes(strokes: Stroke[], width: number, height: number) {
+  const ratio = Math.min(2, Math.max(1, PixelRatio.get()));
+  const surface = Skia.Surface.Make(Math.round(width * ratio), Math.round(height * ratio));
+  if (!surface) throw new Error('surface');
+  const canvas = surface.getCanvas();
+  canvas.drawColor(Skia.Color(PAPER));
+  canvas.scale(ratio, ratio);
+  for (const stroke of strokes) {
+    const paint = Skia.Paint();
+    paint.setAntiAlias(true);
+    paint.setColor(Skia.Color(stroke.color));
+    paint.setStyle(PaintStyle.Stroke);
+    paint.setStrokeWidth(stroke.width);
+    paint.setStrokeCap(StrokeCap.Round);
+    paint.setStrokeJoin(StrokeJoin.Round);
+    canvas.drawPath(toPath(stroke.points), paint);
+  }
+  surface.flush();
+  return surface.makeImageSnapshot();
+}
+
 /**
- * 애플펜슬로 풀이를 쓰는 전체 화면 판. 저장하면 이미지(data URI)를 돌려줍니다.
+ * 애플펜슬로 풀이를 쓰는 전체 화면 판. 문제 1 : 풀이 2 비율로 나눠 보여 주고, 두 칸 모두 확대할 수 있어요.
+ * 펜슬만 쓰기일 때: 펜슬=쓰기, 손가락=끌어서 옮기기·두 손가락 벌려 확대.
+ * 손가락도 쓰기일 때: 한 손가락=쓰기, 두 손가락=옮기기·확대. 저장하면 이미지(data URI)를 돌려줍니다.
  * 문제 사진이 있으면 화면을 둘로 나눠 문제를 보면서 쓸 수 있어요. (가로: 왼쪽 문제, 세로: 위 문제)
  */
 export function HandwritingPad({
@@ -62,7 +87,6 @@ export function HandwritingPad({
   const landscape = window.width >= window.height;
   const [showProblem, setShowProblem] = useState(problems.length > 0);
   const split = showProblem && problems.length > 0;
-  const canvasRef = useCanvasRef();
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [redo, setRedo] = useState<Stroke[]>([]);
   const [current, setCurrent] = useState<Stroke | null>(null);
@@ -78,6 +102,10 @@ export function HandwritingPad({
   const tool = useRef({ color, width, eraser, pencilOnly });
   tool.current = { color, width, eraser, pencilOnly };
   const allowed = (pointerType: PointerType) => !tool.current.pencilOnly || pointerType === PointerType.STYLUS;
+  const zoom = useZoom({
+    canPan: (pointerType, pointers) =>
+      tool.current.pencilOnly ? pointerType !== PointerType.STYLUS : pointers >= 2,
+  });
 
   const pan = usePanGesture({
     runOnJS: true,
@@ -86,7 +114,7 @@ export function HandwritingPad({
     onBegin: (e) => {
       if (!allowed(e.pointerType)) return;
       const stroke: Stroke = {
-        points: [{ x: e.x, y: e.y }],
+        points: [zoom.toContent(e.x, e.y)],
         color: tool.current.eraser ? PAPER : tool.current.color,
         width: tool.current.eraser ? ERASER_WIDTH : tool.current.width,
       };
@@ -96,20 +124,22 @@ export function HandwritingPad({
     onUpdate: (e) => {
       const stroke = currentRef.current;
       if (!stroke) return;
-      const next = { ...stroke, points: [...stroke.points, { x: e.x, y: e.y }] };
+      const next = { ...stroke, points: [...stroke.points, zoom.toContent(e.x, e.y)] };
       currentRef.current = next;
       setCurrent(next);
     },
-    onFinalize: () => {
+    onFinalize: (e) => {
       const stroke = currentRef.current;
       currentRef.current = null;
       setCurrent(null);
-      if (stroke) {
+      // 두 번째 손가락이 닿아 확대로 바뀌면 방금 선은 버립니다.
+      if (stroke && !e.canceled) {
         setStrokes((s) => [...s, stroke]);
         setRedo([]);
       }
     },
   });
+  const gestures = useSimultaneousGestures(pan, zoom.navGesture);
 
   function reset() {
     setStrokes([]);
@@ -140,8 +170,7 @@ export function HandwritingPad({
       return;
     }
     try {
-      const image = canvasRef.current?.makeImageSnapshot();
-      if (!image) throw new Error('snapshot');
+      const image = renderStrokes(strokes, size.width, size.height);
       const base64 = image.encodeToBase64(ImageFormat.PNG);
       onDone({ uri: `data:image/png;base64,${base64}`, width: image.width(), height: image.height() });
       reset();
@@ -204,44 +233,62 @@ export function HandwritingPad({
             ) : null}
             <Pressable onPress={() => setPencilOnly((v) => !v)} hitSlop={6} style={{ flexShrink: 1 }}>
               <Text style={styles.subText}>
-                {pencilOnly ? '✏️ 애플펜슬로만 쓰기 (손가락·손바닥은 무시)  —  눌러서 손가락도 쓰기' : '☝️ 손가락으로도 쓰기  —  눌러서 펜슬만 쓰기'}
+                {pencilOnly
+                  ? '✏️ 펜슬로 쓰기 · 손가락으로 옮기고 두 손가락으로 확대  —  눌러서 손가락으로도 쓰기'
+                  : '☝️ 한 손가락으로 쓰기 · 두 손가락으로 옮기고 확대  —  눌러서 펜슬만 쓰기'}
               </Text>
             </Pressable>
             {error ? <Text style={styles.error}>{error}</Text> : null}
           </View>
           <View style={[styles.body, { flexDirection: landscape ? 'row' : 'column' }]}>
             {split ? (
-              <ScrollView
-                style={[styles.problemPane, landscape ? { width: '42%' } : { height: '40%' }]}
-                contentContainerStyle={{ gap: 10, padding: 10 }}
-              >
-                {problems.map((p) => (
-                  <Image
-                    key={p.key}
-                    source={{ uri: p.uri }}
-                    style={[styles.problemImage, p.width && p.height ? { aspectRatio: p.width / p.height } : { height: 360 }]}
-                    contentFit="contain"
-                  />
-                ))}
-              </ScrollView>
+              <ZoomableView style={[styles.problemPane, { flex: 1 }]}>
+                <View style={{ gap: 10, padding: 10 }}>
+                  {problems.map((p) => (
+                    <Image
+                      key={p.key}
+                      source={{ uri: p.uri }}
+                      style={[styles.problemImage, p.width && p.height ? { aspectRatio: p.width / p.height } : { height: 360 }]}
+                      contentFit="contain"
+                    />
+                  ))}
+                </View>
+              </ZoomableView>
             ) : null}
-            <GestureDetector gesture={pan}>
-              <View
-                style={styles.paper}
-                collapsable={false}
-                onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
-              >
-                {size.width > 0 ? (
-                  <Canvas ref={canvasRef} style={{ width: size.width, height: size.height }}>
-                    <Fill color={PAPER} />
-                    {strokes.map((s, i) => (
-                      <StrokePath key={i} stroke={s} />
-                    ))}
-                    {current ? <StrokePath stroke={current} /> : null}
-                  </Canvas>
-                ) : null}
-              </View>
-            </GestureDetector>
+            <View style={[styles.paper, { flex: 2 }]}>
+              <GestureDetector gesture={gestures}>
+                <View
+                  style={StyleSheet.absoluteFill}
+                  collapsable={false}
+                  onLayout={(e) => {
+                    const next = { width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height };
+                    setSize(next);
+                    zoom.setViewport(next);
+                  }}
+                >
+                  {size.width > 0 ? (
+                    <Canvas style={{ width: size.width, height: size.height }}>
+                      <Fill color={PAPER} />
+                      <Group
+                        transform={[{ translateX: zoom.view.tx }, { translateY: zoom.view.ty }, { scale: zoom.view.s }]}
+                      >
+                        {strokes.map((s, i) => (
+                          <StrokePath key={i} stroke={s} />
+                        ))}
+                        {current ? <StrokePath stroke={current} /> : null}
+                      </Group>
+                    </Canvas>
+                  ) : null}
+                </View>
+              </GestureDetector>
+              <ZoomControls
+                scale={zoom.view.s}
+                onIn={zoom.zoomIn}
+                onOut={zoom.zoomOut}
+                onReset={zoom.reset}
+                style={styles.paperZoom}
+              />
+            </View>
           </View>
         </SafeAreaView>
       </GestureHandlerRootView>
@@ -311,5 +358,6 @@ const styles = StyleSheet.create({
   problemPane: { backgroundColor: '#f8fafc', borderRadius: 8 },
   problemImage: { width: '100%', borderRadius: 6, backgroundColor: '#fff' },
   subLink: { color: colors.primary, fontWeight: '700' },
-  paper: { flex: 1, backgroundColor: PAPER, borderRadius: 8, overflow: 'hidden' },
+  paper: { backgroundColor: PAPER, borderRadius: 8, overflow: 'hidden' },
+  paperZoom: { position: 'absolute', right: 8, bottom: 8 },
 });
