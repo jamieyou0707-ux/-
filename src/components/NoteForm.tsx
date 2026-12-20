@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { addUnit, dbErrorMessage, listUnits, OTHER_REASON, REASONS, type NoteFields, type NoteImage, type Unit } from '../lib/db';
 import { pickImages } from '../lib/images';
@@ -43,6 +43,8 @@ export function NoteForm({
   const [addingUnit, setAddingUnit] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [drawing, setDrawing] = useState(false);
+  // 풀이는 손글씨가 기본. 글 풀이는 필요할 때 펼쳐요. (이미 쓴 글이 있으면 처음부터 보임)
+  const [showText, setShowText] = useState(initial.fields.solution_text.trim().length > 0);
 
   const set = <K extends keyof NoteFields>(key: K, value: NoteFields[K]) => setFields((f) => ({ ...f, [key]: value }));
 
@@ -199,23 +201,33 @@ export function NoteForm({
         </Section>
 
         <Section title="풀이과정">
-          <TextInput
-            style={[styles.input, styles.multiline]}
-            value={fields.solution_text}
-            onChangeText={(v) => set('solution_text', v)}
-            placeholder="어떻게 풀어야 하는지, 어디서 틀렸는지 적어 보세요."
-            placeholderTextColor="#94a3b8"
-            multiline
-            textAlignVertical="top"
-          />
-          <Text style={styles.sub}>손글씨 풀이 (애플펜슬)</Text>
           <ImageDraftList
             items={images.handwriting}
             onChange={(next) => changeImages('handwriting', next)}
             onAdd={() => setDrawing(true)}
-            addLabels={['✏️ 손글씨로 쓰기']}
+            addLabels={[images.handwriting.length > 0 ? '✏️ 손글씨 한 장 더 쓰기' : '✏️ 애플펜슬로 풀이 쓰기']}
             busy={saving}
+            big={images.handwriting.length === 0}
           />
+          {showText ? (
+            <>
+              <Text style={styles.sub}>글로 쓴 풀이</Text>
+              <TextInput
+                style={[styles.input, styles.multiline]}
+                value={fields.solution_text}
+                onChangeText={(v) => set('solution_text', v)}
+                placeholder="손글씨에 덧붙일 설명, 어디서 틀렸는지 등을 적어 보세요."
+                placeholderTextColor="#94a3b8"
+                multiline
+                textAlignVertical="top"
+                autoFocus={!fields.solution_text}
+              />
+            </>
+          ) : (
+            <Pressable onPress={() => setShowText(true)} hitSlop={6} style={{ alignSelf: 'flex-start' }}>
+              <Text style={styles.link}>＋ 텍스트 추가</Text>
+            </Pressable>
+          )}
           <Text style={styles.sub}>풀이·해설 사진</Text>
           <ImageDraftList
             items={images.solution}
@@ -273,6 +285,7 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
   sub: { fontSize: 15, fontWeight: '600', color: '#334155', marginTop: 4 },
+  link: { fontSize: 16, fontWeight: '700', color: colors.primary, paddingVertical: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   inline: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   input: {

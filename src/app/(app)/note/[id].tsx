@@ -1,10 +1,12 @@
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Chip } from '../../../components/Chip';
 import { Button, colors, Message } from '../../../components/ui';
+import { ZoomableView } from '../../../components/Zoom';
 import { confirmAsync } from '../../../lib/confirm';
 import { formatDay, relativeDay } from '../../../lib/dates';
 import { dbErrorMessage, getNote, getSubject, listUnits, OTHER_REASON, setMastered } from '../../../lib/db';
@@ -26,6 +28,7 @@ export default function NoteDetailScreen() {
   const { data, setData, error: loadError, loading } = useFocusData(load);
   const [showAnswer, setShowAnswer] = useState(false);
   const [zoom, setZoom] = useState<string | null>(null);
+  const windowSize = useWindowDimensions();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,10 +37,8 @@ export default function NoteDetailScreen() {
   }
   const { note, subject, unit, urls } = data;
   const problemImages = note.note_images.filter((i) => i.kind === 'problem');
-  const solutionImages = [
-    ...note.note_images.filter((i) => i.kind === 'handwriting'),
-    ...note.note_images.filter((i) => i.kind === 'solution'),
-  ];
+  const handwritingImages = note.note_images.filter((i) => i.kind === 'handwriting');
+  const solutionImages = note.note_images.filter((i) => i.kind === 'solution');
 
   async function toggleMastered() {
     setBusy(true);
@@ -124,11 +125,15 @@ export default function NoteDetailScreen() {
 
         <View style={{ gap: 8 }}>
           <Text style={styles.heading}>풀이과정</Text>
-          {note.solution_text ? (
-            <Text style={styles.solution}>{note.solution_text}</Text>
-          ) : (
+          {handwritingImages.map((img) => (
+            <Pressable key={img.id} onPress={() => setZoom(urls[img.storage_path] ?? null)}>
+              <Image source={{ uri: urls[img.storage_path] }} style={styles.image} contentFit="contain" transition={150} />
+            </Pressable>
+          ))}
+          {note.solution_text ? <Text style={styles.solution}>{note.solution_text}</Text> : null}
+          {!note.solution_text && handwritingImages.length === 0 && solutionImages.length === 0 ? (
             <Text style={styles.empty}>아직 풀이를 쓰지 않았어요.</Text>
-          )}
+          ) : null}
           {solutionImages.map((img) => (
             <Pressable key={img.id} onPress={() => setZoom(urls[img.storage_path] ?? null)}>
               <Image source={{ uri: urls[img.storage_path] }} style={styles.image} contentFit="contain" transition={150} />
@@ -149,10 +154,18 @@ export default function NoteDetailScreen() {
       </ScrollView>
 
       <Modal visible={zoom !== null} animationType="fade" onRequestClose={() => setZoom(null)} supportedOrientations={['portrait', 'landscape']}>
-        <Pressable style={styles.zoomBg} onPress={() => setZoom(null)}>
-          {zoom ? <Image source={{ uri: zoom }} style={StyleSheet.absoluteFill} contentFit="contain" /> : null}
-          <Text style={styles.zoomClose}>닫기 ✕</Text>
-        </Pressable>
+        <GestureHandlerRootView style={styles.zoomBg}>
+          {zoom ? (
+            <ZoomableView style={StyleSheet.absoluteFill} controlsStyle={{ bottom: 32, right: 24 }}>
+              <View style={{ height: windowSize.height }}>
+                <Image source={{ uri: zoom }} style={StyleSheet.absoluteFill} contentFit="contain" />
+              </View>
+            </ZoomableView>
+          ) : null}
+          <Pressable onPress={() => setZoom(null)} style={styles.zoomCloseBtn} hitSlop={8}>
+            <Text style={styles.zoomClose}>닫기 ✕</Text>
+          </Pressable>
+        </GestureHandlerRootView>
       </Modal>
     </>
   );
@@ -183,5 +196,6 @@ const styles = StyleSheet.create({
   solution: { fontSize: 17, lineHeight: 26, color: colors.text },
   empty: { fontSize: 15, color: colors.sub },
   zoomBg: { flex: 1, backgroundColor: '#000' },
-  zoomClose: { position: 'absolute', top: 50, right: 24, color: '#fff', fontSize: 18, fontWeight: '700' },
+  zoomCloseBtn: { position: 'absolute', top: 44, right: 16, padding: 8, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.55)' },
+  zoomClose: { color: '#fff', fontSize: 18, fontWeight: '700' },
 });
