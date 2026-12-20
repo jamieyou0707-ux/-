@@ -8,6 +8,8 @@ import { supabase } from './supabase';
 export const BUCKET = 'note-images';
 /** 긴 변을 이 크기로 줄여 올립니다 (글씨는 또렷하고 용량은 작게) */
 const MAX_SIDE = 1800;
+/** 세로로 아주 긴 그림의 최대 높이 */
+const MAX_TALL = 4800;
 
 export type PickedImage = { uri: string; width: number; height: number };
 
@@ -38,11 +40,11 @@ function randomId() {
 
 /** 사진을 줄여서 저장소에 올리고, 저장소 안 경로를 돌려줍니다. */
 export async function uploadImage(userId: string, noteId: string, image: PickedImage): Promise<string> {
-  const longSide = Math.max(image.width, image.height);
   let ctx = ImageManipulator.manipulate(image.uri);
-  if (longSide > MAX_SIDE) {
-    ctx = image.width >= image.height ? ctx.resize({ width: MAX_SIDE }) : ctx.resize({ height: MAX_SIDE });
-  }
+  // 문제+풀이를 붙인 손글씨처럼 아주 긴 그림은 세로를 더 허용해 글씨가 뭉개지지 않게 해요.
+  const maxH = image.height > image.width * 1.6 ? MAX_TALL : MAX_SIDE;
+  const k = Math.min(1, MAX_SIDE / image.width, maxH / image.height);
+  if (k < 1) ctx = ctx.resize({ width: Math.round(image.width * k) });
   const rendered = await ctx.renderAsync();
   const saved = await rendered.saveAsync({ compress: 0.75, format: SaveFormat.JPEG, base64: true });
   if (!saved.base64) throw new Error('사진을 변환하지 못했어요.');
