@@ -5,7 +5,7 @@ import { addUnit, dbErrorMessage, listUnits, OTHER_REASON, REASONS, type NoteFie
 import { pickImages } from '../lib/images';
 import type { DraftImage } from '../lib/notes';
 import { Chip } from './Chip';
-import { HandwritingPad } from './HandwritingPad';
+import { HandwritingSheet } from './HandwritingSheet';
 import { ImageDraftList } from './ImageDraftList';
 import { Button, colors, Message } from './ui';
 
@@ -230,7 +230,7 @@ export function NoteForm({
         <Button title="저장하기" onPress={submit} loading={saving} />
       </ScrollView>
       {drawing ? (
-        <HandwritingPad
+        <HandwritingSheet
           visible
           problems={images.problem.flatMap((d) =>
             d.type === 'new'

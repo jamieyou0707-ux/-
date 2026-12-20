@@ -22,6 +22,18 @@ Expo(React Native, TypeScript)와 Supabase(로그인·DB·사진 저장)로 만�
 
 (나중에 Expo Go에 들어 있지 않은 기능이 필요해지면, 그때는 Apple 개발자 계정으로 클라우드 빌드를 해서 TestFlight로 설치합니다.)
 
+## 웹으로 출시하기 (무료)
+
+앱스토어 없이 누구나 브라우저로 쓸 수 있게 웹사이트로도 올립니다. 호스팅은 Expo Hosting 무료 플랜이에요.
+
+- `.github/workflows/web-deploy.yml`이 자동으로 해요. 설정은 아이패드 미리보기와 같은 Secret·Variables를 그대로 씁니다.
+- 기본 브랜치에 합쳐지면 정식 주소 **https://odapnote.expo.app** 가 새 버전으로 바뀝니다.
+- PR을 열면 미리보기 주소가 PR 댓글로 달려요. 정식 주소는 합칠 때까지 그대로예요.
+- 주소 이름(`odapnote`)은 처음 올릴 때 정해지고 바꿀 수 없어요. 다른 이름을 원하면 첫 배포 전에 Variable `WEB_DOMAIN`을 만드세요. 이미 누가 쓰는 이름이면 Actions 기록에 오류가 나요.
+- 아이패드 Safari에서 열고 공유 버튼 → **홈 화면에 추가**를 누르면 앱처럼 아이콘으로 열 수 있어요.
+- 웹에서는 복습 알림이 없어요(앱 전용). 손글씨는 처음 열 때 그리기 엔진(약 8MB)을 한 번 받아요.
+- Supabase 대시보드 Authentication > URL Configuration의 Site URL을 웹 주소로 바꿔 두면 좋아요.
+
 ## DB 만들기 (Supabase SQL)
 
 과목·단원·오답·사진을 저장할 표와 "내 데이터는 나만" 규칙을 만듭니다. 처음 한 번, 그리고 새 SQL 파일이 생길 때마다 해 주세요.
