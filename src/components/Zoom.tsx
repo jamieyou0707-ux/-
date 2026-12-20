@@ -22,7 +22,14 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
  * `canPan`으로 어떤 손가락/펜의 끌기를 화면 이동으로 볼지 정해요. (손글씨 판은 펜 끌기를 그리기로 써야 해서)
  * 화면 좌표 (x, y) → 내용 좌표: ((x - tx) / s, (y - ty) / s)
  */
-export function useZoom({ canPan }: { canPan?: (pointerType: PointerType, pointers: number) => boolean } = {}) {
+export function useZoom({
+  canPan,
+  doubleTap: doubleTapOn = true,
+}: {
+  canPan?: (pointerType: PointerType, pointers: number) => boolean;
+  /** 두 번 탭해서 확대/원래대로. 손글씨 판에서는 점 찍기와 헷갈려서 끕니다. */
+  doubleTap?: boolean;
+} = {}) {
   const [view, setViewState] = useState<View2D>({ s: 1, tx: 0, ty: 0 });
   const viewRef = useRef(view);
   const viewport = useRef<Size>({ width: 0, height: 0 });
@@ -68,7 +75,9 @@ export function useZoom({ canPan }: { canPan?: (pointerType: PointerType, pointe
 
   const doubleTap = useTapGesture({
     runOnJS: true,
+    enabled: doubleTapOn,
     numberOfTaps: 2,
+    maxDistance: 12,
     onDeactivate: (e) => {
       if (e.pointerType === PointerType.STYLUS) return;
       if (viewRef.current.s > 1.01) setView({ s: 1, tx: 0, ty: 0 });
