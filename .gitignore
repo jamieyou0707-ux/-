@@ -43,3 +43,6 @@ yarn-error.*
 # local env file (Supabase 키)
 .env
 supabase/.temp/
+
+# 웹 손글씨 엔진 (npm install 때 자동 복사)
+public/canvaskit.wasm

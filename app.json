@@ -24,7 +24,14 @@
       "package": "com.odapnote.app"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "오답노트",
+      "shortName": "오답노트",
+      "lang": "ko",
+      "themeColor": "#ffffff",
+      "backgroundColor": "#ffffff"
     },
     "plugins": [
       "expo-router",
